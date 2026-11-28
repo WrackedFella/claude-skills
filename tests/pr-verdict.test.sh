@@ -80,11 +80,17 @@ facts fix; find_ 3 '{"id":"X1","class":"B1","kind":"blocker","fix":"auto","carri
 verdict
 assert_contains "Route: fix"
 
-t "a round with as many blockers as the last routes to a human"
-facts fix; find_ 1 "$B1"
+t "a round with as many blockers as the last, one carried, routes to a human"
+facts fix; find_ 1 '{"id":"X1","class":"B1","kind":"blocker","fix":"auto","carried":true,"rounds_survived":1}'
 verdict
 assert_contains "Route: human"
 assert_contains "Route because: no progress: 1 blockers, 1 in the last review"
+
+t "a fixed blocker replaced by a new one keeps route fix"
+facts fix; find_ 1 '{"id":"X2","class":"B4","kind":"blocker","fix":"auto"}'
+verdict
+assert_contains "Route: fix"
+assert_lacks "no progress"
 
 t "fewer blockers than the last round keeps route fix"
 facts fix; find_ 2 "$B1"

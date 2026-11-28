@@ -33,7 +33,7 @@
 #   Verdict   reject with at least one blocker, else approve.
 #   Route     approve: none. reject: human when a blocker is needs-decision, a carried
 #             blocker was declined, a blocker survived two rounds (rounds_survived >= 2),
-#             round >= 2 with blockers >= prior_blockers, or round > max rounds; else fix.
+#             round >= 2 with blockers >= prior_blockers while one is carried, or round > max rounds; else fix.
 #   Sign-off  human on any facts trigger, a question, a C2 finding of any kind, a judgment
 #             flag; else agent.
 #   Round     1 + the prior reviews with Route: fix.
@@ -92,7 +92,7 @@ jq -rn \
       (if ($blockers | any(.fix == "needs-decision")) then "a blocker is needs-decision" else empty end),
       (if ($blockers | any(.declined | t)) then "a carried blocker was declined" else empty end),
       (if ($blockers | any((.rounds_survived // 0) >= 2)) then "a blocker survived two rounds" else empty end),
-      (if $round >= 2 and ($blockers | length) >= $prior then "no progress: \($blockers | length) blockers, \($prior) in the last review" else empty end),
+      (if $round >= 2 and ($blockers | length) >= $prior and ($blockers | any(.carried | t)) then "no progress: \($blockers | length) blockers, \($prior) in the last review" else empty end),
       (if $round > $max then "round \($round) exceeds the cap of \($max)" else empty end)
     ]) as $human
   | (if $verdict == "approve" then "none" elif ($human | length) > 0 then "human" else "fix" end) as $route
