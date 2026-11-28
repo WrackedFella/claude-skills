@@ -25,7 +25,8 @@ Ship the work on the current branch. With `--checkpoint`, produce only the summa
      - **Before:** the behavior or gap, as a reader of the change would have seen it.
      - **After:** what a reader sees now, in observable terms (API, behavior), not a diff recap.
      - **How:** the mechanism and the choices that are not obvious from the diff.
-     Deviations from the spec go after these, as one short paragraph.
+     Deviations from the spec go after these under the label `**Deviations:**`, one entry each
+     (what differs and why), or as one short paragraph.
    - **Verification:** the gate result with counts, mutation-testing result for changed
      code (the tool's own counts: cargo-mutants caught / missed / unviable, Stryker
      killed / survived / timeout / no-coverage), anything checked by hand.

@@ -51,6 +51,15 @@ item asked for what the rule forbids.
   item settles a question only where no written rule speaks to it, and a work-item
   instruction that a rule contradicts is `CONFIRMED question`.
 
+## Mode `fix`
+
+The finding is a confirmed blocker with an expected fix that changes code. In the clean
+worktree, apply that fix, run the tests of the crate or module it touches (the PR's own
+tests included, with the project's test command), then restore the worktree. Report
+`FIX OK` when they pass, or `FIX BREAKS <test name>` with the failing assertion when a
+test the PR added or the base had fails, or when the fix cannot be applied as written.
+Never edit a test to make it pass.
+
 ## Mode `fixed`
 
 The finding is an earlier blocker and the head is a later commit. Rerun its test or
@@ -65,5 +74,6 @@ and observed:
 - `CONFIRMED blocker` / `CONFIRMED follow-up` / `CONFIRMED question`
 - `REFUTED`
 - `FIXED` / `NOT FIXED` (mode `fixed`)
+- `FIX OK` / `FIX BREAKS <test>` (mode `fix`)
 
 List any file you wrote. Never commit or push.

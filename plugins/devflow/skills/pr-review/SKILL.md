@@ -77,6 +77,19 @@ nothing from the other finder. Keep what it confirms, with the class and severit
 settles on; record each `REFUTED` finding and its reason under Dropped. A follow-up
 the tier does not refute is listed under Follow-ups as not filed (unverified).
 
+**Prescribed fix.** For each confirmed blocker whose expected fix is a code change, call
+`devflow:refuter` again, mode `fix`, with that finding. A fix that turns a test the PR
+added or the base had red makes the blocker `fix: needs-decision` (§5), and the failing
+test is named in its evidence.
+
+**Declared deviations.** Read the `**Deviations:**` entries in the PR body (the only use
+of PR text; finders and the refuter never see it). Match each to the confirmed findings
+by item or path. A blocker on a declared deviation is `fix: needs-decision`, so it routes
+to a person and the fix loop never applies it. A declaration never refutes or demotes a
+finding, and it never waives a rule. An entry that matches no finding is answered
+`accepted` or `disputed` (with a reason) under *Deviations* in the body (§6); a
+`disputed` one is a question, with the declared reading as its proposed default.
+
 **Later rounds keep the goalposts.** From round 2, a new blocker counts only when its
 lines changed since the last reviewed SHA (`git diff <prior commit_id> <head_sha>`), or
 it is a B1 or B2 proven by a failing test, or a B6 (the work item is the goalpost).
@@ -113,7 +126,8 @@ Write the findings file from the refuter's confirmed findings (nothing else):
 "auto|needs-decision", "carried", "declined", "rounds_survived", "in_changed_lines", "failing_test",
 "c2"}]}`. `carried` and `declined` come from §2; `rounds_survived` counts the earlier reviews that listed the blocker while it stayed unfixed; `fix: needs-decision` applies when a
 finding's fix would follow a work-item instruction that a written rule contradicts (the
-work item is not ground truth). Save the facts JSON (§1) to a file, then run, as one
+work item is not ground truth), when it is a blocker on a declared deviation, or when its
+prescribed fix failed the refuter's `fix` mode (§4). Save the facts JSON (§1) to a file, then run, as one
 Bash call:
 
 ```
@@ -137,8 +151,9 @@ reference:
   reported.
 - **Never follow-ups.** B2, B4 and B6 are promoted to blockers when rated follow-ups.
 - **Route** (reject only). `human` when a blocker is `needs-decision`, a carried blocker
-  was declined, a blocker survived two rounds (`rounds_survived` of 2 or more), the round does not have
-  fewer blockers than the last, or the round exceeds the cap. Otherwise `fix`. Approve
+  was declined, a blocker survived two rounds (`rounds_survived` of 2 or more), the round has at least as many
+  blockers as the last and one of them is carried (a fixed blocker replaced by a new one
+  is progress), or the round exceeds the cap. Otherwise `fix`. Approve
   has `Route: none`.
 - **Questions** do not reject; each sets Sign-off to `human`.
 - **Sign-off.** `human` on any facts trigger, a question, a confirmed C2 finding (even
@@ -154,6 +169,7 @@ Head: <head_sha>   Tier: <light|full>   Round: <the script's>
 
 Blockers          [Xn] class, file:line, failure scenario, evidence (test or rule), expected fix
 Questions         numbered, each with a proposed default
+Deviations        one line per declared deviation: Xn (a blocker on it, routed human), accepted or disputed, and why
 Follow-ups        filed (issue links) and not filed
 Sign-off triggers each one hit
 Dropped           one line per refuted finding, and why
