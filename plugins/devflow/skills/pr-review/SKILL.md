@@ -90,7 +90,8 @@ disproved by something the refuter ran: pass the entry's reason in the refuter's
 brief, and only `FIX OK` with `REASON REFUTED` makes the blocker `fix: auto`. A reason
 that is an argument (a sibling card's plan, a future need) cannot be run, so it stays
 `needs-decision`. A declaration never refutes or demotes a
-finding, and it never waives a rule. An entry that matches no finding is answered
+finding, and it never waives a rule. A refuted reason is recorded in the `Deviations`
+line with the command and its output. An entry that matches no finding is answered
 `accepted` or `disputed` (with a reason) under *Deviations* in the body (§6); a
 `disputed` one is a question, with the declared reading as its proposed default.
 

@@ -60,6 +60,10 @@ tests included, with the project's test command), then restore the worktree. Rep
 test the PR added or the base had fails, or when the fix cannot be applied as written.
 Never edit a test to make it pass.
 
+When the brief carries a declared deviation's stated reason, also report `REASON REFUTED`
+with the command you ran and what it showed, or `REASON HOLDS` (the default whenever you
+ran nothing that contradicts it). An argument you cannot run is never refuted.
+
 ## Mode `fixed`
 
 The finding is an earlier blocker and the head is a later commit. Rerun its test or
@@ -74,6 +78,6 @@ and observed:
 - `CONFIRMED blocker` / `CONFIRMED follow-up` / `CONFIRMED question`
 - `REFUTED`
 - `FIXED` / `NOT FIXED` (mode `fixed`)
-- `FIX OK` / `FIX BREAKS <test>` (mode `fix`)
+- `FIX OK` / `FIX BREAKS <test>`, then `REASON REFUTED` / `REASON HOLDS` when a reason was given (mode `fix`)
 
 List any file you wrote. Never commit or push.
