@@ -57,7 +57,8 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Proposed | 2026-11-27 |
 | [D0045](0045-card-prs-keep-their-own-review.md) | Card PRs keep their own review; feature-branch batching is not adopted as the default | Proposed | 2026-11-27 |
 | [D0046](0046-test-batched-review-by-replay.md) | A feature-level review is tested by replaying merged features through the dry-run review | Accepted; one-feature result recorded | 2026-11-27 |
-| [D0047](0047-declared-deviations-route-to-a-person.md) | A blocker on a declared deviation routes to a person; the fix loop never applies it | Proposed | 2026-11-28 |
+| [D0047](0047-declared-deviations-route-to-a-person.md) | A blocker on a declared deviation routes to a person unless its reason is refuted by a run; the fix loop never applies the rest | Proposed | 2026-11-28 |
 | [D0048](0048-prescribed-fix-is-run-before-it-is-required.md) | A review's prescribed fix is run against the PR's tests before it is required | Proposed | 2026-11-28 |
 | [D0049](0049-no-progress-needs-a-carried-blocker.md) | "No progress" needs a carried blocker, not an equal blocker count | Accepted | 2026-11-28 |
+| [D0050](0050-eval-branches-are-swept-on-a-schedule.md) | Eval branches are swept on a schedule, not by hand | Proposed | 2026-11-29 |
 | [D0051](0051-a-run-ends-with-a-pr-or-a-pause.md) | A headless orchestrate run ends with an open PR or a pause | Accepted | 2026-11-29 |
