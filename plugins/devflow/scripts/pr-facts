@@ -19,8 +19,9 @@
 #   tier: "full" when the gate class is domain or unknown, a changed file is under the
 #         project's domain-logic paths, or the PR carries the label review:full; else "light".
 #   stop: null, or {verdict, route, reason}; the review ends with it before any model runs.
-#         verdict "skip" (draft, closed, no linked issue), "wait" (CI pending), "reject"
-#         (CI failing or merge conflict, route "fix").
+#         verdict "skip" (draft, closed, no linked issue, merge conflict: the conflict is resolved
+#         first and the resolved head is reviewed), "wait" (CI pending), "reject" (CI failing,
+#         route "fix").
 #   ci_covers: {gate, mutation}, each {check, state}. The base CLAUDE.md's `CI covers` line
 #         names each covered command with the check-name regex of the CI job that runs it, in
 #         backticks: "CI covers: gate (`^Gate`), mutation (`^Mutants`)". state is "passed" when
@@ -311,7 +312,7 @@ if [[ $mode == pr ]]; then
   if [[ $state != open ]]; then stop='{"verdict":"skip","route":null,"reason":"PR is not open"}'
   elif [[ $draft == true ]]; then stop='{"verdict":"skip","route":null,"reason":"PR is a draft"}'
   elif [[ -z $issue ]]; then stop='{"verdict":"skip","route":null,"reason":"no linked work item (Closes #N)"}'
-  elif [[ $conflict == true ]]; then stop='{"verdict":"reject","route":"fix","reason":"merge conflict with the base branch"}'
+  elif [[ $conflict == true ]]; then stop='{"verdict":"skip","route":null,"reason":"merge conflict with the base branch; resolve it, then review the new head"}'
   elif [[ $ci_state == failing ]]; then stop=$(jq -c '{verdict:"reject",route:"fix",reason:("CI failing on the head: " + (.failing | join(", ")))}' <<<"$ci")
   elif [[ $ci_state == pending ]]; then stop='{"verdict":"wait","route":null,"reason":"CI pending on the head"}'
   fi
