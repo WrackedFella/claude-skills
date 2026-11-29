@@ -1,0 +1,25 @@
+# D0052 Per-feature integration branches are not the default; cut churn at the review and the start
+
+- **Status:** Accepted, 2026-11-29 (Justin approved the plan).
+- **Decision:** cards keep merging into `dev` one by one (D0029 stands; moho's `feature/<ID>` branch stays the exception for cards that cannot land alone). Merge churn is cut by D0053 (a conflict is not a review blocker, and a merge of `dev` that adds nothing to the PR's own diff keeps its verdict) D0054 (a card does not start while an open PR holds an overlapping footprint) and D0055 (shared wiki pages change by proposal, folded on a schedule).
+- **Why not feature branches:**
+  - **They move the conflict, not remove it.** In 28 `dev` merges into 21 PRs (2026-11-26 to 11-29), 17 PRs had real file overlap, all in the searchlight line: `wiki/searchlight/architecture.md` 13, `searchlight/src/sim.rs` 11, `test_support.rs` 8, `searchlight_rules/src/lib.rs` 6, `game.rs` 5. Cards of one feature touch the same files, so they conflict inside the feature branch; the feature branch then conflicts with `dev` once, with every card's change at once.
+  - **Review dilution.** One heavy review over a whole feature exceeds the 200-400 line band where review finds defects (S47); the light card review is the only look per card.
+  - **Two reviews, not one.** Card PRs into the branch plus the feature PR into `dev` review the same lines twice; today's review is one per head.
+  - **No agent merge.** Merge eligibility and the SHA-pinned merge cover agent PRs into `dev` (D0017); a feature PR into `dev` needs a human, and `feature/**` heads cannot take a CI fix push (ruleset note, D0014).
+  - **Drift and chain.** The branch takes `dev` by merge commit (the same churn, on a bigger diff); the chain advancer starts a card when its blocker issue closes, which a card PR merged into a feature branch does not do (CLAUDE.md: `Closes #…` lands only with the feature PR).
+- **Why not the alternatives:**
+  - **GitHub merge queue:** unavailable; moho is owned by a personal account (S50). It would also only re-run CI on the queued tip, not resolve text conflicts.
+  - **Rebase before review:** rewrites a head that the SHA-pinned review and merge name (D0017) and needs force pushes.
+  - **Serialize all merges:** cap 1 already serializes agent runs (`AGENT_MAX_RUNS`); the conflicting PRs are mostly thread PRs (57 of 98 merged PRs; 20 of the 28 dev merges), which a cap does not cover.
+- **Evidence (moho, merged PRs into `dev` 2026-11-26 to 11-29, `gh api`):**
+  - `dev` took 20 to 34 merges a day (about one an hour) and 21 pushes on 2026-11-29 alone.
+  - 98 PRs merged: 41 agent, 57 thread. 28 `Merge … dev` commits in 21 PRs (8 agent PRs, 13 thread PRs).
+  - Agent PRs: 52 review rows for 41 PRs; the 8 with a `dev` merge cost $3.17 of review on average against $1.52 for the 33 without (a mean over small counts, confounded by PR size), about $13 of $75 review spend.
+  - `conflicts.yml`: 22 dispatched resolve runs since 11-26 (16 success, 6 cancelled); their cost is not recorded.
+  - PR CI median 393 s (n=18), so 28 merges are about 3 runner-hours; the runner is free on a public repository.
+  - PR #1165 (thread PR, open 15 h, 14 commits, 3 `dev` merges in 73 minutes): review 1 $2.82 (X1, a real defect), review 2 $6.04 on the head after the fix and a `dev` merge (X3, a real test gap), review 3 $0.48 whose only blocker X5 was "merge conflict with the base branch" (`Route: fix`). Only the third is churn: one review and two of three CI runs. The rest of the cost is real review rounds.
+  - Hot files: `git log origin/dev --since=2026-11-26 --no-merges`: `wiki/searchlight/architecture.md` in 22 commits, `sim.rs` 12, `game.rs` 13.
+  - D0027's "cards unblocked together have disjoint footprints" fails for the wiki file, which every card edits.
+- **Sources:** S47, S50.
+- **Reopen when:** conflicts persist after D0053 to D0055 at more than a quarter of PRs, or a feature's cards cannot land one by one (the existing exception).

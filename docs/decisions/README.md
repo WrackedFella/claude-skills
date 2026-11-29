@@ -62,3 +62,7 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0049](0049-no-progress-needs-a-carried-blocker.md) | "No progress" needs a carried blocker, not an equal blocker count | Accepted | 2026-11-28 |
 | [D0050](0050-eval-branches-are-swept-on-a-schedule.md) | Eval branches are swept on a schedule, not by hand | Proposed | 2026-11-29 |
 | [D0051](0051-a-run-ends-with-a-pr-or-a-pause.md) | A headless orchestrate run ends with an open PR or a pause | Accepted | 2026-11-29 |
+| [D0052](0052-feature-branches-do-not-fix-merge-churn.md) | Per-feature integration branches are not the default; cut churn at the review and the start | Accepted | 2026-11-29 |
+| [D0053](0053-a-conflict-is-not-a-review-blocker.md) | A conflict is not a review blocker, and a merge of `dev` that adds nothing keeps its verdict | Accepted | 2026-11-29 |
+| [D0054](0054-footprint-aware-start.md) | The chain advancer does not start a card whose footprint overlaps an open PR | Accepted | 2026-11-29 |
+| [D0055](0055-shared-wiki-pages-change-by-proposal.md) | A PR proposes changes to a shared wiki page; a scheduled run folds them in | Accepted | 2026-11-29 |
