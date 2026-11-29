@@ -114,7 +114,7 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
 1. **Facts.** `scripts/pr-facts` returns JSON: head and base SHA, CI on the head, merge
    state, linked issue and gate class, changed files against the domain-logic paths and
    `Human-only paths`, the tier, the Sign-off triggers it can see, and earlier verdicts.
-   Red CI or a conflict ends in `reject` before any agent runs; pending CI posts nothing.
+   Red CI ends in `reject` before any agent runs; pending CI and a merge conflict post nothing.
 2. **Blind inputs.** Settings come from `CLAUDE.md` at the base SHA. Finders get SHAs,
    the issue and the standards, never the PR number, PR text, commit messages or an
    earlier review.

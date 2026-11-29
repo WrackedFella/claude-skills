@@ -14,8 +14,8 @@ setup() {
 gh_stub() {
   case "$*" in
     "api repos/o/r/issues/7") jq -cn --arg b "$ISSUE_BODY" '{title:"[ENG-F1-02] Thing", body:$b}' ;;
-    "api repos/o/r/pulls/9") jq -cn --arg h "$HEAD" '{head:{sha:$h, ref:"feat/ENG-F1-02-thing"}, base:{ref:"main"},
-        user:{login:"bot"}, draft:false, state:"open", labels:[], mergeable_state:"clean",
+    "api repos/o/r/pulls/9") jq -cn --arg h "$HEAD" --arg m "${MERGEABLE:-clean}" '{head:{sha:$h, ref:"feat/ENG-F1-02-thing"}, base:{ref:"main"},
+        user:{login:"bot"}, draft:false, state:"open", labels:[], mergeable_state:$m,
         body:"Closes #7", created_at:"2026-01-01T00:00:00Z"}' ;;
     "api repos/o/r/compare/"*) jq -cn --arg b "$BASE" '{merge_base_commit:{sha:$b}}' ;;
     "api repos/o/r/commits/"*"/check-runs"*) jq -cn --argjson c "$CHECKS" '{check_runs:$c}' ;;
@@ -91,6 +91,14 @@ use_gh_stub
 run "$SCRIPTS/pr-facts" 9
 assert_rc 0
 assert_json '[.mode, .issue, .id_match, .ci.state, .stop.verdict, .stop.route]' '["pr",7,true,"failing","reject","fix"]'
+
+t "a PR in conflict stops with a skip, which posts no review"
+MERGEABLE=dirty
+export MERGEABLE
+use_gh_stub
+run "$SCRIPTS/pr-facts" 9
+assert_json '[.conflict, .stop.verdict, .stop.route]' '[true,"skip",null]'
+unset MERGEABLE
 
 t "a PR with green CI has no stop"
 CHECKS='[{"name":"test","status":"completed","conclusion":"success","details_url":"u"}]'
