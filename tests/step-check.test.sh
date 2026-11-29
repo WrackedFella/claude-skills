@@ -9,6 +9,7 @@ skill() { call Skill "$(jq -cn --arg s "$1" '{skill:$s}')"; }
 bash_call() { call Bash "$(jq -cn --arg c "$1" '{command:$c}')"; }
 agree() { bash_call '"${CLAUDE_PLUGIN_ROOT}/scripts/intake-agree" a.md b.md'; }
 guard() { bash_call '${CLAUDE_PLUGIN_ROOT}/scripts/test-guard --since abc123 --marker x'; }
+ship() { bash_call 'gh pr create --base dev --title "feat: x" --body-file pr.md'; }
 say() { jq -cn --arg t "$1" '{type:"assistant", message:{content:[{type:"text", text:$t}]}}'; }
 
 full_run() {
@@ -24,7 +25,7 @@ full_run() {
   bash_call "just mutants"
   skill devflow:comment-audit
   skill devflow:wiki
-  agent reviewer
+  agent reviewer; ship
   say "Done."
 }
 printf '# Project\nDocs directory: wiki/\nDomain-test review: `agent`\n' >"$dir/CLAUDE.md"
@@ -44,7 +45,7 @@ assert_json .missing '["challenge"]'
 
 t "mutation testing before the last code change does not count"
 { user "/devflow:orchestrate 12 gate=glue"; agent design-critic; agree; agent test-writer; agent implementer
-  bash_call "just mutants"; agent test-writer challenge; guard; skill simplify; skill comment-audit; skill wiki; agent reviewer
+  bash_call "just mutants"; agent test-writer challenge; guard; skill simplify; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/late.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/late.jsonl"
 assert_rc 1
@@ -60,13 +61,13 @@ t "a domain item needs no test-critic call when a human reviews tests"
 printf 'Domain-test review: required\n' >"$dir/human.md"
 run "$SCRIPTS/step-check" --claude-md "$dir/human.md" "$dir/domain.jsonl"
 assert_rc 0
-assert_json .required '["intake","intake-agree","tests","implement","challenge","simplify","guard","mutation","comments","review"]'
+assert_json .required '["intake","intake-agree","tests","implement","challenge","simplify","guard","mutation","comments","review","ship"]'
 
 t "builder briefs stand in for test-writer and implementer"
 { user "/devflow:orchestrate 3 gate=glue"; agent design-critic; agree; agent builder "Mode: tests"
   call SendMessage '{"to":"builder","message":"Mode: implement"}'
   call SendMessage '{"to":"builder","message":"Mode: challenge"}'
-  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer
+  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/builder.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/builder.jsonl"
 assert_rc 0
@@ -79,7 +80,7 @@ assert_json .missing '["guard"]'
 
 t "a test-guard call before the last worker call does not count"
 { user "/devflow:orchestrate 12 gate=glue"; agent design-critic; agree; agent test-writer; agent implementer; guard
-  agent test-writer challenge; skill simplify; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer
+  agent test-writer challenge; skill simplify; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/lateguard.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/lateguard.jsonl"
 assert_rc 1
@@ -110,7 +111,7 @@ t "a mode-less guard-failure message to the builder is not an unlabelled brief"
   call SendMessage '{"to":"builder","message":"The guard failed: restore x."}'
   call SendMessage '{"to":"builder","message":"Mode: implement"}'
   call SendMessage '{"to":"builder","message":"Mode: challenge"}'
-  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer
+  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/rebrief.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/rebrief.jsonl"
 assert_rc 0
@@ -127,7 +128,7 @@ assert_json .missing '["intake-agree"]'
 
 t "a builder brief without a Mode line is one finding"
 { user "/devflow:orchestrate 45 gate=glue"; agent design-critic; agree; agent builder "Build the item."
-  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer
+  skill simplify; guard; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/unlabelled.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/unlabelled.jsonl"
 assert_rc 1
@@ -135,7 +136,7 @@ assert_json .missing '["unlabelled brief"]'
 
 t "intake after the first test-writer call does not count"
 { user "/devflow:orchestrate 3 gate=glue"; agent test-writer; agent design-critic; agent implementer
-  agent test-writer; guard; skill simplify; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer
+  agent test-writer; guard; skill simplify; bash_call "just mutants"; skill comment-audit; skill wiki; agent reviewer; ship
 } >"$dir/lateintake.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/lateintake.jsonl"
 assert_rc 1
@@ -211,3 +212,53 @@ t "the hook passes a complete run"
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/full.jsonl")"
 assert_rc 0
 assert_out ""
+
+t "a run that reviewed but never opened a PR is missing ship"
+full_run | grep -v 'gh pr create' >"$dir/noship.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/noship.jsonl"
+assert_rc 1
+assert_json .missing '["ship"]'
+assert_json .issue '"12"'
+
+t "invoking the ship skill is not an open PR"
+{ full_run | grep -v 'gh pr create'; skill devflow:ship; } >"$dir/skillonly.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/skillonly.jsonl"
+assert_json .missing '["ship"]'
+
+t "a mention of gh pr create in a comment is not an open PR"
+{ full_run | grep -v 'gh pr create'; bash_call 'gh issue comment 12 --body "will gh pr create later"'; } >"$dir/mention.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/mention.jsonl"
+assert_json .missing '["ship"]'
+
+t "the hook's first stop names the missing PR"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/noship.jsonl")"
+assert_json .decision '"block"'
+assert_contains "ship"
+
+# The second stop with no PR comments and labels the item; gh is the test stub.
+export PATH="$REPO/tests/bin:$PATH" GH_LOG="$dir/gh.log"
+prs=0
+gh_stub() { case $* in "pr list"*) echo "$prs" ;; esac; }
+export -f gh_stub
+second() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$1" true)"; }
+
+t "the second stop without a PR comments on the issue and labels needs-human"
+second "$dir/noship.jsonl"
+assert_rc 0
+assert_out ""
+grep -q '^issue comment 12 ' "$GH_LOG" || _fail "no issue comment: $(cat "$GH_LOG")"
+grep -q '^issue edit 12 --add-label needs-human' "$GH_LOG" || _fail "no label: $(cat "$GH_LOG")"
+
+t "the second stop leaves an item alone when a PR for it is already open"
+prs=1; export prs
+second "$dir/noship.jsonl"
+grep -q '^issue comment' "$GH_LOG" && _fail "commented despite an open PR"
+
+t "the second stop leaves a paused run alone"
+prs=0
+second "$dir/paused.jsonl"
+grep -q '^issue comment' "$GH_LOG" && _fail "commented on a paused run"
+
+t "the second stop leaves a run that opened its PR alone"
+second "$dir/full.jsonl"
+grep -q '^issue comment' "$GH_LOG" && _fail "commented on a shipped run"
