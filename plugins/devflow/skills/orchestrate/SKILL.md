@@ -23,7 +23,9 @@ task:
 - Every numbered step runs unless its own text exempts the item (gate class, a project
   setting, a pause). Small size is not an exemption: a one-line change still gets its
   challenge round, `/simplify`, comment audit and independent review. In Actions a Stop
-  hook (`scripts/step-check`) blocks the first stop of a run that skipped one.
+  hook (`scripts/step-check`) blocks the first stop of a run that skipped one. A run ends with
+  an open PR or a pause, never neither; one that still has neither at its second stop gets a
+  comment and `needs-human` on its item from the hook.
 - After any skill or subagent returns (`/simplify`, `/devflow:wiki`, `/devflow:comment-audit`),
   its report is input, not your answer: start the next step in the same turn. End only with
   the final report after the PR is open, or with a pause.
