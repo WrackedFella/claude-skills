@@ -51,6 +51,10 @@ Brings the *consuming project's* wiki in line with a diff; never changes code.
    reference; one per page. Describe the present state only, link source paths and ADRs
    instead of pasting code or re-arguing rationale, stay terse. New pages get an index entry.
 
+A page listed under `Wiki shared pages` in the project's `CLAUDE.md` is not edited: step 4 writes
+`<docs>/_proposals/<ID>.md` instead, and `/devflow:wiki fold`, run on a schedule, folds every
+proposal into its page and deletes the file.
+
 Report: `Docs: updated` (pages changed, new pages listed separately for approval) or
 `Docs: none needed` with a reason.
 
