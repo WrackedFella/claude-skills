@@ -1,7 +1,7 @@
 # D0052 Per-feature integration branches are not the default; cut churn at the review and the start
 
-- **Status:** Proposed, 2026-11-29 (spike; awaits Justin).
-- **Decision:** cards keep merging into `dev` one by one (D0029 stands; moho's `feature/<ID>` branch stays the exception for cards that cannot land alone). Merge churn is cut by D0053 (a conflict is not a review blocker, and a merge of `dev` that adds nothing to the PR's own diff keeps its verdict) and D0054 (a card does not start while an open PR holds an overlapping footprint).
+- **Status:** Accepted, 2026-11-29 (Justin approved the plan).
+- **Decision:** cards keep merging into `dev` one by one (D0029 stands; moho's `feature/<ID>` branch stays the exception for cards that cannot land alone). Merge churn is cut by D0053 (a conflict is not a review blocker, and a merge of `dev` that adds nothing to the PR's own diff keeps its verdict) D0054 (a card does not start while an open PR holds an overlapping footprint) and D0055 (shared wiki pages change by proposal, folded on a schedule).
 - **Why not feature branches:**
   - **They move the conflict, not remove it.** In 28 `dev` merges into 21 PRs (2026-11-26 to 11-29), 17 PRs had real file overlap, all in the searchlight line: `wiki/searchlight/architecture.md` 13, `searchlight/src/sim.rs` 11, `test_support.rs` 8, `searchlight_rules/src/lib.rs` 6, `game.rs` 5. Cards of one feature touch the same files, so they conflict inside the feature branch; the feature branch then conflicts with `dev` once, with every card's change at once.
   - **Review dilution.** One heavy review over a whole feature exceeds the 200-400 line band where review finds defects (S47); the light card review is the only look per card.
@@ -22,4 +22,4 @@
   - Hot files: `git log origin/dev --since=2026-11-26 --no-merges`: `wiki/searchlight/architecture.md` in 22 commits, `sim.rs` 12, `game.rs` 13.
   - D0027's "cards unblocked together have disjoint footprints" fails for the wiki file, which every card edits.
 - **Sources:** S47, S50.
-- **Reopen when:** conflicts persist after D0053 and D0054 at more than a quarter of PRs, or a feature's cards cannot land one by one (the existing exception).
+- **Reopen when:** conflicts persist after D0053 to D0055 at more than a quarter of PRs, or a feature's cards cannot land one by one (the existing exception).

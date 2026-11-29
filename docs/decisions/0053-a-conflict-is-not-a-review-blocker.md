@@ -1,6 +1,6 @@
 # D0053 A conflict is not a review blocker, and a merge of `dev` that adds nothing keeps its verdict
 
-- **Status:** Proposed, 2026-11-29.
+- **Status:** Accepted, 2026-11-29 (Justin approved the plan).
 - **Decision:**
   - `pr-review` never reports "merge conflict with the base" as a blocker; `conflicts.yml` owns it (D0031). A conflicted head is skipped before any model call, as a head with red CI is.
   - `scripts/pr-facts` computes a patch-id of the PR's own change (`git diff origin/dev HEAD`, which a merge of `dev` leaves unchanged, since the head already contains `dev`; a conflict resolution changes it). When the head differs from the last reviewed head and the patch-id is equal, the review is not rerun: the verdict carries to the new head, recorded in a comment, and the merge gate reads the carried verdict. When it differs, the review reads only the hunks changed since the last reviewed head, as later rounds do (D0019).
