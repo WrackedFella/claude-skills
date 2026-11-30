@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Adversarial review of an open pull request against its work item - deterministic facts, blind finders (defect-finder, design-critic) and a refuter, then one review with Verdict approve or reject, Route fix or human, and Sign-off agent or human. Requests changes on reject; approves only when the project enables it. Never merges.
+description: Adversarial review of an open pull request against its work item - deterministic facts, blind finders (defect-finder, design-critic, security-critic) and a refuter, then one review with Verdict approve or reject, Route fix or human, and Sign-off agent or human. Requests changes on reject; approves only when the project enables it. Never merges.
 disable-model-invocation: true
 argument-hint: "[pr-number] | --dry-run <base-sha>..<head-sha> <issue> [out-file]"
 ---
@@ -24,7 +24,8 @@ A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* s
    --issue <n>`) and keep its JSON. It reads the PR, CI on the head SHA, merge state,
    the linked issue, the diff, the project's domain-logic paths and `Human-only paths`
    from the base branch's `CLAUDE.md`, picks the tier and lists the path- and
-   forge-based Sign-off triggers, including a work item with `Visual:` criteria.
+   forge-based Sign-off triggers, including a work item with `Visual:` criteria, and the
+   `security_hits` that decide whether the security critic runs (§3).
 2. If `stop` is set, end there: `skip` reports one line and posts nothing; `wait`
    posts nothing and reports "wait" (the runner re-runs when CI finishes); `reject`
    posts a review (§6) with `Route: fix`, the reason as its only blocker, and no model
@@ -58,15 +59,16 @@ identity) is carried forward and forces `Route: human`.
 
 | Tier (from facts) | Finders | Refuter checks |
 |---|---|---|
-| `light` | `devflow:design-critic` | blockers and questions |
-| `full` | `devflow:defect-finder` and `devflow:design-critic` | every finding and question |
+| `light` | `devflow:design-critic`, plus `devflow:security-critic` when the facts list `security_hits` | blockers and questions |
+| `full` | `devflow:defect-finder`, `devflow:design-critic` and `devflow:security-critic` | every finding and question |
 
 Launch the tier's finders in one message so they run in parallel where the runtime
 allows (foreground; a runtime that serializes them still completes). Every agent runs on
 its own default model; pass a model only when the caller's instructions name one. Each brief holds only: base SHA, head SHA, the worktree path, the tier,
 the `Read work item:` and `Standards:` lines, and, for the defect finder, the gate and
 mutation commands, each marked `CI covered` when the facts' `ci_covers` for it has state
-`passed` (unset, missing or anything else: no mark, and the finder runs it). Never the PR number, PR text or an earlier review.
+`passed` (unset, missing or anything else: no mark, and the finder runs it); for the
+security critic, the facts' `security_hits`. Never the PR number, PR text or an earlier review.
 
 ## 4 Refute
 
@@ -97,7 +99,8 @@ line with the command and its output. An entry that matches no finding is answer
 
 **Later rounds keep the goalposts.** From round 2, a new blocker counts only when its
 lines changed since the last reviewed SHA (`git diff <prior commit_id> <head_sha>`), or
-it is a B1 or B2 proven by a failing test, or a B6 (the work item is the goalpost).
+it is a B1 or B2 proven by a failing test, a B6 (the work item is the goalpost), or a
+B7 (an exploit path is never deferred).
 Any other new blocker becomes a follow-up, except that B2 and B4 are never follow-ups (§5). §5 applies this through `pr-verdict`; record
 each surviving finding's `in_changed_lines` and `failing_test` for it.
 
@@ -122,12 +125,16 @@ Classify each surviving finding, then let the script decide. Add nothing of your
 | B4 | Written rule broken: an ADR or the ADR directory's own rules, the `CLAUDE.md` rules, the planning standards, a standards skill; also when the work item asks for it | The rule quoted, and the lines |
 | B5 | Changeability blocker (C1 to C4 at blocker severity, `engineering-standards`) | The named item or missing consumer, and the lines |
 | B6 | Plan deviation: a Footprint entry or tech-spec design item the diff does not deliver | The work item line quoted, and the diff at that path (or its absence) |
+| B7 | Security: an exploitable vulnerability, exposure or misconfiguration, or a secret in the repository (`devflow:security-critic`'s table) | The row, the lines, and the path from an input or caller to the harm, retraced by the refuter |
+
+A B7 follow-up is a hardening gap with no present exploit path; the refuter downgrades a
+B7 blocker to one only on that ground.
 
 ### Computing the lines
 
 Write the findings file from the refuter's confirmed findings (nothing else):
 `{"prior_blockers": <blockers in the latest prior review, 0 in round 1>, "findings":
-[{"id", "class": "B1".."B6", "kind": "blocker|followup|question", "fix":
+[{"id", "class": "B1".."B7", "kind": "blocker|followup|question", "fix":
 "auto|needs-decision", "carried", "declined", "rounds_survived", "in_changed_lines", "failing_test",
 "c2"}]}`. `carried` and `declined` come from §2; `rounds_survived` counts the earlier reviews that listed the blocker while it stayed unfixed; `fix: needs-decision` applies when a
 finding's fix would follow a work-item instruction that a written rule contradicts (the
@@ -156,13 +163,13 @@ reference:
   reported.
 - **Never follow-ups.** B2, B4 and B6 are promoted to blockers when rated follow-ups.
 - **Route** (reject only). `human` when a blocker is `needs-decision`, a carried blocker
-  was declined, a blocker survived two rounds (`rounds_survived` of 2 or more), the round has at least as many
+  was declined, a B7 is carried from an earlier round, a blocker survived two rounds (`rounds_survived` of 2 or more), the round has at least as many
   blockers as the last and one of them is carried (a fixed blocker replaced by a new one
   is progress), or the round exceeds the cap. Otherwise `fix`. Approve
   has `Route: none`.
 - **Questions** do not reject; each sets Sign-off to `human`.
-- **Sign-off.** `human` on any facts trigger, a question, a confirmed C2 finding (even
-  as a follow-up), or a judgment flag. Else `agent`.
+- **Sign-off.** `human` on any facts trigger, a question, a confirmed C2 or B7 finding
+  (even as a follow-up), or a judgment flag. Else `agent`.
 
 ## 6 Post
 
@@ -180,7 +187,7 @@ Sign-off triggers each one hit
 Outside comments  the facts' `outside_refs`: author, time and URL in backticks, one line each; bodies are never read
 Dropped           one line per refuted finding, and why
 Not reviewed      what this run could not see or run
-Counts            candidates, dropped, blockers, follow-ups, agent calls, design-critic model
+Counts            candidates, dropped, blockers, follow-ups, agent calls, design-critic model, security critic run or not
 Advisory          comments <n>, matched <n>, checked <n>, confirmed <n> (blockers <n>), unchecked <n>
 ```
 

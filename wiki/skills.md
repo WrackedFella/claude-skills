@@ -123,15 +123,17 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    the issue and the standards, never the PR number, PR text, commit messages or an
    earlier review.
 3. **Earlier blockers** (round 2 on): `refuter` in mode `fixed` closes or carries each.
-4. **Finders by tier.** Light (glue class, no domain path): `design-critic`. Full
-   (domain class, a domain path, or label `review:full`): `defect-finder` and
-   `design-critic`, in parallel where the runtime allows, each on its default model.
+4. **Finders by tier.** Light (glue class, no domain path): `design-critic`, plus
+   `security-critic` when `pr-facts` lists `security_hits`. Full (domain class, a domain
+   path, or label `review:full`): `defect-finder`, `design-critic` and `security-critic`,
+   in parallel where the runtime allows, each on its default model
+   ([D0061](../docs/decisions/0061-security-is-its-own-finder-and-blocker-class.md)).
 5. **Refute.** `refuter` checks each finding cold (light: blockers and questions; full:
    everything). Refuted findings are listed as Dropped. From round 2, a new blocker
    counts only on lines changed since the last review, when proven by a failing test, or
    when it is a plan deviation.
-6. **Verdict.** Blockers B1 to B6 (wrong behavior, unmet criterion, weakened gate,
-   broken written rule, changeability blocker, plan deviation) reject; otherwise
+6. **Verdict.** Blockers B1 to B7 (wrong behavior, unmet criterion, weakened gate,
+   broken written rule, changeability blocker, plan deviation, security) reject; otherwise
    approve. The skill classifies each confirmed finding and passes the findings, the
    facts and three judgment flags (security-relevant code, undeclared public API,
    incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
