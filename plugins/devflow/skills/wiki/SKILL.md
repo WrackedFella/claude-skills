@@ -15,8 +15,11 @@ Bring the project's wiki in line with this diff. Never change code. With the arg
    Without one, stop and report "no wiki configured". Read the wiki's index page and
    follow its sections and conventions; they override the defaults below.
 2. **Find the base:** `$base` if given, else the project's base branch from its
-   `CLAUDE.md`, else `origin/main`. Find the fork point with `git merge-base <base> HEAD`, then diff with
-   `git diff <fork-point>` so uncommitted work is included.
+   `CLAUDE.md`, else `origin/main`. Run `git merge-base <base> HEAD` as its own command and read the fork
+   point from its output; then run `git diff <fork-point> --stat` and, for the files that
+   matter, `git diff <fork-point> -- <path>` as separate commands, so uncommitted work is
+   included. Use no `$(...)`, pipes, `&&`, `;` or `cd`; search with the Grep, Glob and Read
+   tools (headless runs allow one plain command per Bash call and deny the rest).
 3. **Decide whether the wiki needs a change.** The audience is a developer joining the
    project. A change qualifies when it adds or alters something they must know to work
    here:
@@ -46,6 +49,9 @@ Bring the project's wiki in line with this diff. Never change code. With the arg
      text format that diffs.
 
    A new page also gets an entry in the wiki index. Fix any links the change breaks.
+
+Write and edit every file with the Write and Edit tools, a proposal file included; never a
+heredoc, `cat >`, `sed -i` or a script.
 
 **Proposals.** One file per work item, `<docs directory>/_proposals/<work item ID>.md`
 (the ID from the work item, else the branch name), rewritten when the item changes again.

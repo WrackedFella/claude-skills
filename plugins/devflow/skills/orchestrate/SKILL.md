@@ -24,8 +24,12 @@ task:
   setting, a pause). Small size is not an exemption: a one-line change still gets its
   challenge round, `/simplify`, comment audit and independent review. In Actions a Stop
   hook (`scripts/step-check`) blocks the first stop of a run that skipped one. A run ends with
-  an open PR or a pause, never neither; one that still has neither at its second stop gets a
-  comment and `needs-human` on its item from the hook.
+  an open PR or a pause, never neither; one that still has neither at its second stop is
+  paused by the hook (a `Paused:` comment and `agent-paused` on its item). The hook also
+  pushes the work branch at every stop, but that is a net: push after every step yourself.
+- A denied command is a pause trigger, not a reason to try another spelling more than once.
+  After a second denial in the same step, finish the step by another tool (Read, Grep, Glob,
+  Edit, Write) or pause naming the denied commands; never end the run without a PR or a pause.
 - After any skill or subagent returns (`/simplify`, `/devflow:wiki`, `/devflow:comment-audit`),
   its report is input, not your answer: start the next step in the same turn. End only with
   the final report after the PR is open, or with a pause.
@@ -263,13 +267,13 @@ code this work changed, send it to the builder with `Mode: challenge` to strengt
 tests, never weaken the code. Then run the command again: the counts you report come from
 a run on the final code, after the last builder change, including any fix from
 steps 10 and 11 (re-run it before ship when one of those changed code). A mutant you judge equivalent (no observable behavior change) gets a one-line
-justification in the PR. A mutant that cannot be tested gets the same, plus the exact exclusion line for the mutation config; never edit the config's exclusions yourself, a human adds them. Record the tool's counts (cargo-mutants: caught / missed / unviable; Stryker: killed / survived / timeout / no-coverage).
+justification in the PR. A mutant that cannot be tested gets the same, plus the exact exclusion line for the mutation config; never edit the config's exclusions yourself, a human adds them. Commit and push each test the mutants add. Record the tool's counts (cargo-mutants: caught / missed / unviable; Stryker: killed / survived / timeout / no-coverage).
 
 ## 7. Comment audit
 
 Run `/devflow:comment-audit` through the Skill tool rather than an inline imitation.
 Re-run the gate. If it's skipped (for example the diff has no comments), the PR says
-so and why.
+so and why. Commit what it changed on its own (`docs(scope): comment audit`) and push.
 
 ## 8. Docs
 
@@ -300,7 +304,7 @@ evidence.
 
 Delegate to `devflow:reviewer` with the issue number (its body is the spec), the base branch, and the `Standards:` and `Read work item:` lines.
 Fix material findings through the builder (`Mode: challenge` for a behavior finding,
-`Mode: refactor` for a structural one). Re-review only if a fix was non-trivial.
+`Mode: refactor` for a structural one). Commit each fix on its own and push. Re-review only if a fix was non-trivial.
 
 ## 12. Ship
 

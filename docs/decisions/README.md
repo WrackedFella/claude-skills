@@ -66,3 +66,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0053](0053-a-conflict-is-not-a-review-blocker.md) | A conflict is not a review blocker, and a merge of `dev` that adds nothing keeps its verdict | Accepted | 2026-11-29 |
 | [D0054](0054-footprint-aware-start.md) | The chain advancer does not start a card whose footprint overlaps an open PR | Accepted | 2026-11-29 |
 | [D0055](0055-shared-wiki-pages-change-by-proposal.md) | A PR proposes changes to a shared wiki page; a scheduled run folds them in | Accepted | 2026-11-29 |
+| [D0056](0056-headless-runs-pause-instead-of-ending-silently.md) | A headless run that cannot ship pauses, and a stop loses nothing | Accepted | 2026-11-30 |

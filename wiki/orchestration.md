@@ -100,7 +100,7 @@ pushed branch. See [Unattended runs](runtimes.md#unattended-runs).
 | `e2e-guard` fails | Restore the acceptance tests and re-brief the agent |
 | `test-guard` fails | Restore the removed or rewritten test code and re-brief the agent |
 | `step-check` blocks the stop (headless) | Run the named steps (`ship` means a PR is open), then finish; report any the skill exempts. A run that cannot ship pauses |
-| Second stop with no PR and no pause (headless) | `step-check` comments on the item and labels it `needs-human` |
+| Second stop with no PR and no pause (headless) | `step-check` pauses it: a `Paused:` comment (missing steps, denied commands) and `agent-paused`; `Resume` continues from the pushed branch |
 | Acceptance review: a judgment fail stands after round 2 | Pause, with its screenshots |
 | Headless run (`GITHUB_ACTIONS=true`) | No board call, nothing reported; Board sync moves Status |
 | Board unreachable (`board` exit 5) | Skip all board steps; PR body lists only a Status change no event covers |

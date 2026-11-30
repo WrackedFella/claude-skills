@@ -51,8 +51,10 @@
 # to notice a skipped step. It blocks the first stop of a run with missing steps and
 # names them; the next stop goes through (`stop_hook_active`), so it never loops. A run
 # that goes through still without a PR (and not paused) never ends silently: the hook
-# comments on the work item and labels it `needs-human`, unless a PR that closes the
-# item is already open (an earlier run's). GitHub only; best effort.
+# pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
+# the `agent-paused` label, unless a PR that closes the item is already open (an earlier
+# run's). Every stop of an orchestrate run also pushes the work branch (never the base
+# branch), and each decision is noted in the job summary. GitHub only; best effort.
 set -euo pipefail
 
 usage() { echo "step-check: $*" >&2; exit 2; }
@@ -159,26 +161,72 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
 if $hook; then
   [[ $(jq -r '.orchestrate' <<<"$report") == true ]] || exit 0
   missing=$(jq -r '.missing | join(", ")' <<<"$report")
-  [[ -z $missing ]] && exit 0
+  work_dir=${cwd:-.}
+
+  # Evidence of what the hook saw, in the job summary (the action hides the run's output).
+  note() { [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- step-check: $*" >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true; }
+
+  # Commits not yet on the remote are lost with the runner, so every stop pushes the work
+  # branch. Never the base branch or a default branch; best effort.
+  save_work() {
+    command -v git >/dev/null || return 0
+    local branch default
+    branch=$(git -C "$work_dir" symbolic-ref --short -q HEAD) || return 0
+    default=$(git -C "$work_dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null || true)
+    case $branch in main|master|dev|develop|trunk|"${default#origin/}") return 0 ;; esac
+    if git -C "$work_dir" rev-parse -q --verify '@{u}' >/dev/null 2>&1 \
+      && [[ $(git -C "$work_dir" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0) -eq 0 ]]; then
+      return 0
+    fi
+    if git -C "$work_dir" push -q -u origin HEAD >/dev/null 2>&1; then note "pushed $branch"; else note "push of $branch failed"; fi
+  }
+  save_work
+
+  # Commands the run was denied, from the tool results the transcript records.
+  denied=$(jq -r '
+    def text: if type == "string" then . elif type == "array" then map(.text // "") | join(" ") else "" end;
+    ([ .[] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .id != null)
+       | {key: .id, value: (.input.command // .input.file_path // .name)} ] | from_entries) as $uses
+    | [ .[] | select(.type == "user") | .message.content[]? | select(type == "object" and .type == "tool_result" and (.is_error // false))
+        | select((.content | text) | test("permission|denied|not allowed|requires approval"; "i"))
+        | $uses[.tool_use_id] // empty | tostring | split("\n")[0] | .[0:140] ]
+    | unique | .[0:6][] | "- `" + . + "`"' <<<"$messages" 2>/dev/null || true)
+
+  if [[ -z $missing ]]; then note "complete run, no action"; exit 0; fi
+  note "missing: $missing"
+
   if [[ $active == true ]]; then
-    # The second stop goes through; a run still without a PR says so on its item.
+    # The second stop goes through; a run still without a PR pauses on its item.
     issue=$(jq -r '.issue // empty' <<<"$report")
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
       if [[ ${open:-0} == 0 ]]; then
-        gh issue comment "$issue" --body "Run ended without a pull request. Missing at stop: $missing. The work stays on its branch; a re-run continues from it. Labelled \`needs-human\`." >/dev/null 2>&1 || true
-        gh label create needs-human --color D93F0B --description "A person must act before the agent continues" >/dev/null 2>&1 || true
-        gh issue edit "$issue" --add-label needs-human >/dev/null 2>&1 || true
+        body="Paused: needs a human answer
+
+1. The run ended without a pull request. Missing at stop: $missing."
+        [[ -n $denied ]] && body+=" Commands it was denied:
+$denied"
+        body+="
+   Proposed default: continue from the work branch, which holds everything pushed so far.
+
+Post a comment starting with \`Resume\` to restart the run. Other comments don't restart it."
+        gh label create agent-paused --color FBCA04 --description "Run waiting for a human answer; comment starting with Resume to resume" >/dev/null 2>&1 || true
+        if gh issue comment "$issue" --body "$body" >/dev/null 2>&1 && gh issue edit "$issue" --add-label agent-paused >/dev/null 2>&1; then
+          note "paused #$issue"
+        else
+          note "could not pause #$issue"
+        fi
       fi
     fi
     exit 0
   fi
-  jq -n --arg m "$missing" '{
+  jq -n --arg m "$missing" --arg d "$denied" '{
     decision: "block",
     reason: ("This orchestrate run is ending without the calls these mandatory steps make: " + $m
       + ". Run each one now as the orchestrate skill describes, then finish with the final report."
       + " A run ends with an open PR (`ship`) or a pause (comment plus `agent-paused`); it never ends with neither."
-      + " A step the skill itself exempts for this item (for example a pause) is reported with the rule that exempts it.")
+      + " A step the skill itself exempts for this item (for example a pause) is reported with the rule that exempts it."
+      + (if $d == "" then "" else " Commands denied so far (do not retry them; use one plain command per Bash call and the Write tool for files):\n" + $d end))
   }'
   exit 0
 fi
