@@ -61,7 +61,7 @@ Report: `Docs: updated` (pages changed, new pages listed separately for approval
 ## 3 ship
 
 1. Run the environment setup command in remote sessions, then the gate; never ship red.
-2. Run the project's pre-commit change check (for example GitNexus `detect_changes`).
+2. Run the project's pre-commit change check (for example a script that lists the changed public symbols).
 3. Conventional Commit (`type(scope): summary`), never on the base branch or `main`.
 4. Push with upstream tracking.
 5. PR description: Summary (Before / After / How paragraphs; links the issue, `Closes #N` when complete), Verification

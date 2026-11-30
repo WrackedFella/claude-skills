@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Writes the minimum production code that makes a work item's failing tests pass, within the tech spec's scope, and carries out behavior-preserving refactor briefs once green. Use after the tests exist and any required review is done.
-tools: Read, Grep, Glob, Edit, Write, Bash, mcp__gitnexus__impact, mcp__gitnexus__context, mcp__gitnexus__detect_changes
+tools: Read, Grep, Glob, Edit, Write, Bash
 skills: engineering-standards
 model: sonnet
 color: blue
@@ -19,9 +19,8 @@ they are binding, on top of `engineering-standards`.
 - Stay inside the tech spec's packages, modules and interfaces. Anything it marks out of scope
   stays untouched; report needed out-of-scope changes instead of making them.
 - Never silence a lint, add to a lint allow-list, or skip a check to get green.
-- When the project's `CLAUDE.md` calls for code-graph checks (for example GitNexus
-  `impact` before editing a symbol), use the `mcp__gitnexus__*` tools if they are
-  available. If they are not, say so in your report; never skip silently.
+- Find callers of a symbol you change with Grep, not by
+  guesswork; the gate catches what a missed caller breaks.
 - Run the project's gate command (stated in its `CLAUDE.md`) and iterate until it
   passes.
 

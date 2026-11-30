@@ -53,7 +53,7 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0040](0040-measure-cache-misses-and-tool-bytes.md) | Measure cache misses and tool-result bytes per tool before any new cut | Proposed | 2026-11-27 |
 | [D0041](0041-trim-by-hook-not-by-prose.md) | Context trimming is a devflow hook on documented seams, scoped by D0040's data | Proposed | 2026-11-27 |
 | [D0042](0042-code-index-and-harness-tools-not-adopted.md) | Code-index MCPs and alternative harnesses are not adopted; GitNexus licence flagged | Proposed | 2026-11-27 |
-| [D0043](0043-gitnexus-stays-as-a-quality-tool.md) | GitNexus stays as an impact-analysis tool, not a context-saving one | Proposed | 2026-11-27 |
+| [D0043](0043-gitnexus-stays-as-a-quality-tool.md) | GitNexus stays as an impact-analysis tool, not a context-saving one | Superseded by D0060 | 2026-11-27 |
 | [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Proposed | 2026-11-27 |
 | [D0045](0045-card-prs-keep-their-own-review.md) | Card PRs keep their own review; feature-branch batching is not adopted as the default | Proposed | 2026-11-27 |
 | [D0046](0046-test-batched-review-by-replay.md) | A feature-level review is tested by replaying merged features through the dry-run review | Accepted; one-feature result recorded | 2026-11-27 |
@@ -62,6 +62,7 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0049](0049-no-progress-needs-a-carried-blocker.md) | "No progress" needs a carried blocker, not an equal blocker count | Accepted | 2026-11-28 |
 | [D0050](0050-eval-branches-are-swept-on-a-schedule.md) | Eval branches are swept on a schedule, not by hand | Proposed | 2026-11-29 |
 | [D0051](0051-a-run-ends-with-a-pr-or-a-pause.md) | A headless orchestrate run ends with an open PR or a pause | Accepted | 2026-11-29 |
+| [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Proposed | 2026-11-30 |
 | [D0052](0052-feature-branches-do-not-fix-merge-churn.md) | Per-feature integration branches are not the default; cut churn at the review and the start | Accepted | 2026-11-29 |
 | [D0053](0053-a-conflict-is-not-a-review-blocker.md) | A conflict is not a review blocker, and a merge of `dev` that adds nothing keeps its verdict | Accepted | 2026-11-29 |
 | [D0054](0054-footprint-aware-start.md) | The chain advancer does not start a card whose footprint overlaps an open PR | Accepted | 2026-11-29 |

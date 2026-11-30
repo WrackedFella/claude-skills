@@ -1,7 +1,7 @@
 ---
 name: builder
 description: Builds one work item test-first in a single context - writes its failing tests, implements the minimum code to pass them, then turns each challenge or surviving mutant into a failing test and fixes it, and carries out refactor briefs. Use from orchestrate for a work item that is not split into parallel parts.
-tools: Read, Grep, Glob, Edit, Write, Bash, mcp__gitnexus__impact, mcp__gitnexus__context, mcp__gitnexus__detect_changes
+tools: Read, Grep, Glob, Edit, Write, Bash
 skills: engineering-standards
 model: sonnet
 color: green
@@ -23,9 +23,8 @@ Rules for every mode:
 - Stay inside the tech spec's packages, modules and interfaces. Anything it marks out of
   scope stays untouched; report needed out-of-scope changes instead of making them.
 - Never silence a lint, add to a lint allow-list, or skip a check to get green.
-- When the project's `CLAUDE.md` calls for code-graph checks (for example GitNexus
-  `impact` before editing a symbol), use the `mcp__gitnexus__*` tools if they are
-  available. If they are not, say so in your report; never skip silently.
+- Find callers of a symbol you change with Grep, not by
+  guesswork; the gate catches what a missed caller breaks.
 - Don't commit. The orchestrator verifies and commits each step.
 
 ## Mode: tests

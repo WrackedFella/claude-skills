@@ -8,22 +8,22 @@ report. All preload `engineering-standards`, apply the further standards named i
 
 | Agent | Model | Tools | Writes | Role |
 |---|---|---|---|---|
-| `devflow:builder` | sonnet | Read, Grep, Glob, Edit, Write, Bash, GitNexus `impact`/`context`/`detect_changes` | tests and production code; existing tests fixed by `scripts/test-guard` | One unsplit item test-first: failing tests, minimum code, challenge and mutant tests with their fixes, refactor briefs |
+| `devflow:builder` | sonnet | Read, Grep, Glob, Edit, Write, Bash | tests and production code; existing tests fixed by `scripts/test-guard` | One unsplit item test-first: failing tests, minimum code, challenge and mutant tests with their fixes, refactor briefs |
 | `devflow:test-writer` | sonnet | Read, Grep, Glob, Edit, Write, Bash | tests only | Failing tests from criteria and test map |
-| `devflow:implementer` | sonnet | Read, Grep, Glob, Edit, Write, Bash, GitNexus `impact`/`context`/`detect_changes` | production code | Minimum code to pass; behavior-preserving refactors |
+| `devflow:implementer` | sonnet | Read, Grep, Glob, Edit, Write, Bash | production code | Minimum code to pass; behavior-preserving refactors |
 | `devflow:test-critic` | opus | Read, Grep, Glob, Bash | nothing | Portfolio review of fresh tests |
 | `devflow:acceptance-reviewer` | opus | Bash, Write | scratch evidence and repro tests | Black-box check of the running app against the work item, in orchestrate step 10 |
-| `devflow:reviewer` | opus | Read, Grep, Glob, Bash, GitNexus `impact`/`context`/`detect_changes` | nothing | Diff review against the spec, in orchestrate |
-| `devflow:defect-finder` | opus | Read, Grep, Glob, Edit, Write, Bash, GitNexus `impact`/`context` | scratch tests | Demonstrated defects in a PR (full tier) |
-| `devflow:design-critic` | opus | Read, Grep, Glob, Bash, GitNexus `impact`/`context` | nothing | Structure against written rules and Changeability |
+| `devflow:reviewer` | opus | Read, Grep, Glob, Bash | nothing | Diff review against the spec, in orchestrate |
+| `devflow:defect-finder` | opus | Read, Grep, Glob, Edit, Write, Bash | scratch tests | Demonstrated defects in a PR (full tier) |
+| `devflow:design-critic` | opus | Read, Grep, Glob, Bash | nothing | Structure against written rules and Changeability |
 | `devflow:refuter` | opus | Read, Grep, Glob, Edit, Write, Bash | scratch tests | Disproves one finding, or confirms a fix |
 
 No worker's tool list includes `Agent`, so workers cannot spawn subagents; that keeps
 fan-out at the orchestrator. `test-critic` and `reviewer` carry `maxTurns: 40`,
 `defect-finder` 60, `design-critic` 50, `acceptance-reviewer` 50 and `refuter` 30.
 
-GitNexus tools are used when available; when the project's `CLAUDE.md` calls for
-code-graph checks and the tools are missing, the agent says so in its report.
+Agents find callers with Grep;
+no code-graph MCP is configured (D0060).
 
 ## builder
 
