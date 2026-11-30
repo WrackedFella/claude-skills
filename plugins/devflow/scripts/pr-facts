@@ -14,7 +14,8 @@
 # Output fields: mode, repo, pr, head_sha, base_ref, base_sha, author, draft, state,
 # labels, issue, issue_title, id_match, gate_class, tier, ci, conflict, changed_lines,
 # test_lines (changed_lines counts neither lockfiles nor test files),
-# files, domain_hits, signoff_triggers, outside_comments, issue_edited_after_open,
+# files, domain_hits, signoff_triggers, outside_comments, outside_refs ([{author, at, url}] of those comments),
+# issue_edited_after_open,
 # prior_reviews, ci_covers, advisory, stop.
 #   tier: "full" when the gate class is domain or unknown, a changed file is under the
 #         project's domain-logic paths, or the PR carries the label review:full; else "light".
@@ -118,7 +119,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # --- forge or local facts -----------------------------------------------------------
 author="" draft=false state="open" labels='[]' body="" created_at="" head_ref=""
-ci='{"state":"none","failing":[],"pending":[]}' conflict=false outside=0 prior='[]'
+ci='{"state":"none","failing":[],"pending":[]}' conflict=false outside=0 outside_refs='[]' prior='[]'
 if [[ -n $pr ]]; then
   mode="pr"
   gh api "repos/$repo/pulls/$pr" >"$tmp/pr.json" || die "cannot read PR $pr"
@@ -164,14 +165,16 @@ if [[ -n $pr ]]; then
                 elif (.pending | length) > 0 then "pending" else "green" end)
     | del(.count)' "$tmp/checks.jsonl")
 
-  # Comments by accounts that are not owner, member or collaborator, on the PR and its issue.
-  trusted='select(.user.type != "Bot" and (.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not))'
-  outside=$(
-    { gh api "repos/$repo/issues/$pr/comments?per_page=100" --paginate -q ".[] | $trusted | .id"
-      gh api "repos/$repo/pulls/$pr/comments?per_page=100" --paginate -q ".[] | $trusted | .id"
-      gh api "repos/$repo/pulls/$pr/reviews?per_page=100" --paginate -q ".[] | $trusted | .id"
-      [[ -z $issue ]] || gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate -q ".[] | $trusted | .id"
-    } | wc -l | tr -d ' ')
+  # Comments by accounts that are not owner, member or collaborator, on the PR and its issue:
+  # who, when and where, never the body.
+  trusted='select(.user.type != "Bot" and (.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not)) | {author: .user.login, at: (.created_at // .submitted_at), url: .html_url}'
+  outside_refs=$(
+    { gh api "repos/$repo/issues/$pr/comments?per_page=100" --paginate -q ".[] | $trusted"
+      gh api "repos/$repo/pulls/$pr/comments?per_page=100" --paginate -q ".[] | $trusted"
+      gh api "repos/$repo/pulls/$pr/reviews?per_page=100" --paginate -q ".[] | $trusted"
+      [[ -z $issue ]] || gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate -q ".[] | $trusted"
+    } | jq -sc .)
+  outside=$(jq length <<<"$outside_refs")
 
   # Earlier pr-review verdicts, from bots or trusted accounts only, oldest first.
   prior=$(gh api "repos/$repo/pulls/$pr/reviews?per_page=100" --paginate -q '.[]' | jq -sc '
@@ -328,7 +331,7 @@ jq -n \
   --argjson lines "$changed_lines" --argjson tl "$test_lines" --argjson files "$(arr "${files[@]+"${files[@]}"}")" \
   --argjson domain "$(arr "${domain_hits[@]+"${domain_hits[@]}"}")" \
   --argjson triggers "$(arr "${triggers[@]+"${triggers[@]}"}")" \
-  --argjson covers "$ci_covers" --argjson outside "$outside" --argjson edited "$edited" --argjson prior "$prior" \
+  --argjson covers "$ci_covers" --argjson outside "$outside" --argjson outside_refs "$outside_refs" --argjson edited "$edited" --argjson prior "$prior" \
   --argjson advisory "$advisory" --argjson stop "$stop" '
   {mode: $mode, repo: $repo, pr: (if $pr == "" then null else ($pr | tonumber) end),
    head_sha: $head, base_ref: $base_ref, base_sha: $base, author: $author,
@@ -336,6 +339,6 @@ jq -n \
    issue: (if $issue == "" then null else ($issue | tonumber) end), issue_title: $title,
    id_match: $id_match, gate_class: $gate, tier: $tier, ci: $ci, conflict: $conflict,
    changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain,
-   signoff_triggers: $triggers, outside_comments: $outside,
+   signoff_triggers: $triggers, outside_comments: $outside, outside_refs: $outside_refs,
    issue_edited_after_open: $edited, prior_reviews: $prior, ci_covers: $covers, advisory: $advisory,
    stop: $stop}'

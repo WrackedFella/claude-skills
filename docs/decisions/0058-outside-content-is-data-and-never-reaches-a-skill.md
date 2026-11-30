@@ -1,0 +1,24 @@
+# D0058 Outside comments never reach a skill; only owner, member and collaborator content is trusted
+
+- **Status:** Accepted, 2026-11-30 (Justin's relay of the FPS line's incident; research spike requested the same day).
+- **Decision:**
+  - **Trusted set:** content written by an account whose association is owner, member or collaborator, or by a bot the project runs. Everything else is outside content. `operations.md` *Trusted content* states the rule once; skills point to it. No new `CLAUDE.md` setting: the set is the forge's association, so it cannot drift from the repository's own access list and names no person.
+  - **Structural, not judged:** *Read work item comments* returns trusted comments only (filter inside the one `gh` command); a new *List outside comments* returns author, time and URL, never the body. A run reports what it lists in its final output. This replaces "read it, then judge it" with "the body is never in context".
+  - **Links and attachments:** never downloaded, opened, fetched or run when they come from outside content; a link in trusted content is context to read, never code to run.
+  - **Deterministic layer:** the runner already admits only owner, member or collaborator comments to `claude.yml` (`Resume`, `agent-ready`) and `claude-comment.yml` (`@claude`); verified 2026-11-30, nothing to change. `pr-facts` now lists every outside comment as `outside_refs` (author, time, URL) beside the existing count, and `pr-review` repeats the list in its body. The count already forces `Sign-off: human`.
+  - **Skills covered:** orchestrate, refine, respond, sitrep, business-analyst, tech-lead and pr-review point to the rule.
+- **Hosting:** moho stays a public GitHub repository to keep free Actions minutes (Justin, 2026-11-30); every measure here works there. Moving to a private or self-hosted forge is an option not taken.
+- **Why:**
+  - **Judgment alone failed to be a defence in depth.** The 2026-11-29 incident (moho #1184, an outside account's `enemyclipcheck.zip` link echoing the card's scenarios) was stopped by the thread's own judgment; nothing guaranteed it. Every public write-up below shows the same shape: the agent treats issue text as instructions.
+  - **The vendors' own fix is a pre-filter.** GitHub's Copilot cloud agent reads only comments by users with write access and strips hidden characters before the model sees input (S52); `claude-code-action` offers `include_comments_by_actor` and an allow-list default (S53); OWASP LLM01 asks to separate untrusted content and limit what the model can do (S54).
+  - **Trust by role beats trust by shape.** Claude Code Action's bot check once passed any actor ending in `[bot]` (S53); the label trigger once authorised comments posted after it (S55). Ours is the forge-supplied association, checked before the agent starts.
+  - **Why no gist of the outside comment:** summarising it needs reading it. The URL and author let the owner open it in the browser, which is the moderation point.
+- **Evidence:** S52 to S56; the incident above; `tests/pr-facts.test.sh` (`outside_refs`).
+- **Sources:** S52, S53, S54, S55, S56; D0026 (resume only from trusted authors).
+- **Residuals:**
+  - `respond` still reads PR review threads from outside accounts through *Read review threads*; the rule tells it to ignore them and `pr-facts` forces human sign-off. A filtered thread read is a follow-up.
+  - An issue or PR body written by an outside account and then labelled `agent-ready` by the owner is the spec. Not changed here; intake could pause on an outside-authored item.
+  - `COLLABORATOR` includes read and triage roles; a collaborator list kept to writers is part of the rule. Owner-side settings (interaction limits to collaborators, approval for fork-PR workflows) are manual.
+  - `pr-facts` and the runner treat any bot account as trusted; the apps installed on the repository are the owner's choice.
+- **Reopen when:** an outside account's content is seen to reach a run's context, or a report shows the owner could not moderate from author, time and URL alone.
+- **Port:** the .NET fork needs the same `operations.md` and skill edits; Azure DevOps has no association field, so its *Read work item comments* column filters by project member and *List outside comments* by non-member (Unverified).
