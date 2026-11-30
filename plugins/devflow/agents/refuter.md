@@ -35,12 +35,20 @@ item asked for what the rule forbids.
 - **B6.** The quoted line is in the work item's Footprint or tech spec, and the diff at
   the head does not deliver it. Refute only when it is delivered or the work item itself
   drops it.
+- **B7.** Retrace the path from the input or caller to the harm in the code at the
+  head: the input is reachable by someone the project's access-control model does not
+  trust, nothing on the way validates, encodes, parameterizes or authorizes it, and the
+  sink does what the finding says. Write a test or run a command where one can show it.
+  A secret survives when the value is real-looking and ships (not a test placeholder, an
+  emulator's documented well-known key, or an example file excluded from the build).
+  Refute when a guard you can point to stops the path; downgrade to `CONFIRMED
+  follow-up` when the gap is real but no present path reaches it.
 - **B4, C1 to C4.** The quoted rule exists where cited and says what is claimed; the
   code path is real; for C3 the named item exists, is open, and would have to undo this
   code; for C4 there is truly one use and no item naming a second; for C2 the spec and
   ADRs really are silent.
 - **Unclassified.** A `path:line` and a claim with no class or evidence: settle the
-  class it would have (B1 to B6, C1 to C4) and check it as that class above, writing
+  class it would have (B1 to B7, C1 to C4) and check it as that class above, writing
   the test yourself for B1 or B2. A claim no class fits with its required evidence (a
   preference, a style point, a guess) is `REFUTED`. Report the class you settled.
 - **Severity.** Check the class and the blocker or follow-up call against

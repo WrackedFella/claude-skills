@@ -16,7 +16,12 @@ Audit only the comments added or changed in this diff. Never change code.
    next command, so uncommitted work is included. Read the diff itself for added comment
    lines; do not pipe it through `grep`, `head` or `tail`, and use no `$(...)`, `&&`, `;`
    or `cd` (headless runs allow one plain command per Bash call and deny the rest).
-2. For each added or modified comment line (including `///` and `//!` docs):
+2. Run `${CLAUDE_PLUGIN_ROOT}/scripts/comment-refs --base <base>` as its own command.
+   Each `<file>:<line>` it prints is an added comment that names an issue, a PR or a
+   planning ID: remove the reference in step 4 (or the whole comment when nothing else in
+   it earns its place). Exit 0 means none; exit 2 means it found no merge base, which you
+   report. It reads C-family sources only, so still read the diff for the rest.
+3. For each added or modified comment line (including `///` and `//!` docs):
 
    **Keep** it only if it carries information the code cannot:
    - why the code is shaped this way: a constraint, invariant, tradeoff, workaround
@@ -46,7 +51,7 @@ Audit only the comments added or changed in this diff. Never change code.
 
    **Flag, don't edit:** `TODO`, `FIXME`, `HACK`, `XXX`, and any comment you are unsure
    about.
-3. Edit the files with the Edit tool (never `sed -i`, a script or a heredoc). Then run the
+4. Edit the files with the Edit tool (never `sed -i`, a script or a heredoc). Then run the
    project's formatter as its own command so the diff stays clean.
 
 Report counts (removed / tightened / flagged) and list each flagged comment as

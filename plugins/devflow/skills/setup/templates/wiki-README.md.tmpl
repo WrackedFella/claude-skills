@@ -1,0 +1,39 @@
+# {{project_name}} wiki
+
+Engineering docs for {{project_name}}, written for a developer who already knows the domain: terse, with a diagram where one helps. This wiki describes how the system **is**; planning (features, cards) lives in the issue tracker, and decisions in [ADRs]({{adr_path}}).
+
+## Map
+
+```mermaid
+flowchart LR
+    A["architecture/<br/>how it works"] --> R["reference/<br/>look-up"]
+    G["guides/<br/>how-to"] --> R
+    A -. decisions .-> ADR["ADRs"]
+```
+
+## Start here
+
+| I want to... | Read |
+|---|---|
+| See how the parts fit together | [architecture/overview](architecture/overview.md) |
+| Know why a boundary exists | [ADRs]({{adr_path}}) |
+
+## Contents
+
+**Architecture**
+
+- [Overview](architecture/overview.md): modules, layers, dependency rules.
+
+**Reference**
+
+**Guides**
+
+## Conventions
+
+- **One page, one purpose.** Explanation in `architecture/`, look-up in `reference/`, task steps in `guides/`. Don't mix them.
+- **Diagrams are Mermaid, in the page source,** so they diff in review. No exported images.
+- **Name the code, don't paste it.** Link a path and a type; quote only what the source can't tell you (formats, layouts, invariants).
+- **Rationale lives in an ADR.** Link it; don't re-argue it here.
+- **Each page has a `Source:` line** naming the code it describes, so drift is checkable. A page that no longer matches the code is a bug; fix it in the same PR.
+- **Every page is in the "Start here" table or the contents list.** A page nobody can find does not exist.
+- File names are `lower-kebab-case.md`.

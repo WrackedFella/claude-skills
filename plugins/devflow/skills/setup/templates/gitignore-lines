@@ -1,0 +1,7 @@
+# all stacks
+.claude/settings.local.json
+# rust
+/target/
+mutants.out*/
+# dotnet
+StrykerOutput/

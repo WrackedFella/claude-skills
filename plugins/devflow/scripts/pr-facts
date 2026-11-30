@@ -16,9 +16,15 @@
 # Output fields: mode, repo, pr, head_sha, base_ref, base_sha, author, draft, state,
 # labels, issue, issue_title, id_match, gate_class, tier, ci, conflict, changed_lines,
 # test_lines (changed_lines counts neither lockfiles nor test files),
-# files, domain_hits, signoff_triggers, outside_comments, outside_refs ([{author, at, url}] of those comments),
+# files, domain_hits, security_hits, signoff_triggers, outside_comments, outside_refs ([{author, at, url}] of those comments),
 # issue_edited_after_open,
 # prior_reviews, ci_covers, advisory, stop.
+#   security_hits: [{file, reason}] for changed files a security review must see: CI,
+#         container, infrastructure and environment configuration, authentication and secrets
+#         code by name, the base CLAUDE.md's `Security paths`, and files whose added lines
+#         carry a risky construct (raw SQL, an injection sink, `unsafe`, an inline credential,
+#         certificate validation off). pr-review runs the security critic, on either tier,
+#         only when this is not empty. Test files count only by their lines.
 #   tier: "full" when the gate class is domain or unknown, a changed file is under the
 #         project's domain-logic paths, or the PR carries the label review:full; else "light".
 #   stop: null, or {verdict, route, reason}; the review ends with it before any model runs.
@@ -206,6 +212,7 @@ if [[ -z $claude_md ]]; then
 fi
 mapfile -t domain_globs < <(setting_globs 'Domain-logic paths' "$claude_md")
 mapfile -t human_globs < <(setting_globs 'Human-only paths' "$claude_md")
+mapfile -t security_globs < <(setting_globs 'Security paths' "$claude_md")
 
 # Advisory reviewers' inline comments that no earlier review saw: candidates for the
 # refuter. The finders never see them.
@@ -262,6 +269,44 @@ while IFS=$'\t' read -r add del path; do
       dep_hits+=("$path") ;;
   esac
 done <"$tmp/numstat"
+
+# Files a security read must see, each with its first reason. Path and name rules come
+# first; a file they miss is still a hit when an added line carries a risky construct.
+security_reason() {
+  local path=$1 name=${1##*/}
+  case $path in
+    .github/workflows/*|.github/actions/*|*Dockerfile*|docker-compose*.yml|*/docker-compose*.yml|\
+    *.tf|*.bicep|*.bicepparam|.env*|*/.env*|*/k8s/*|*/helm/*|appsettings*.json|*/appsettings*.json)
+      echo "CI, container, infrastructure or environment configuration"; return ;;
+  esac
+  is_test_file "$path" && return
+  case ${name,,} in
+    *auth*|*token*|*secret*|*crypto*|*password*|*permission*|*cors*|*login*|*session*|*sanitiz*|*csrf*)
+      echo "authentication, secrets or policy code by name"; return ;;
+  esac
+  if ((${#security_globs[@]})) && matches_any "$path" "${security_globs[@]}"; then echo "Security paths"; fi
+}
+security_markers=(
+  'FromSqlRaw|ExecuteSqlRaw|SqlQueryRaw|new SqlCommand\(|query\(&format!|query\(format!|sql_query\(:raw SQL'
+  'dangerouslySetInnerHTML|\.innerHTML[[:space:]]*=|(^|[^.[:alnum:]_])eval\(|new Function\(:HTML or script injection sink'
+  '(^|[^[:alnum:]_])unsafe[[:space:]]*(\{|fn|impl)|extern "C"|DllImport:unsafe code or FFI'
+  '(password|passwd|pwd|secret|api_?key|access_?key|account_?key)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{6,}:inline credential'
+  'AccountKey=|SharedAccessSignature=|-----BEGIN [A-Z ]*PRIVATE KEY:connection string or private key'
+  'danger_accept_invalid_certs|rejectUnauthorized:[[:space:]]*false|ServerCertificateCustomValidationCallback|InsecureSkipVerify:certificate validation off'
+)
+declare -A security_by_file=()
+for path in "${files[@]+"${files[@]}"}"; do
+  r=$(security_reason "$path")
+  [[ -n $r ]] && security_by_file[$path]=$r
+done
+for path in "${files[@]+"${files[@]}"}"; do
+  [[ -z ${security_by_file[$path]:-} ]] || continue
+  git diff -U0 --no-color "$base_sha" "$head_sha" -- "$path" | sed -n '/^+++ /d; s/^+//p' >"$tmp/added"
+  for m in "${security_markers[@]}"; do
+    if grep -qiE -- "${m%:*}" "$tmp/added"; then security_by_file[$path]="added ${m##*:}"; break; fi
+  done
+done
+security_hits=$(for f in "${!security_by_file[@]}"; do jq -cn --arg f "$f" --arg r "${security_by_file[$f]}" '{file: $f, reason: $r}'; done | jq -sc 'sort_by(.file)')
 
 # --- work item ----------------------------------------------------------------------
 issue_title="" gate_class=unknown edited=null id_match=null visual=false
@@ -332,7 +377,7 @@ facts=$(jq -n \
   --arg issue "$issue" --arg title "$issue_title" --argjson id_match "$id_match" \
   --arg gate "$gate_class" --arg tier "$tier" --argjson ci "$ci" --argjson conflict "$conflict" \
   --argjson lines "$changed_lines" --argjson tl "$test_lines" --argjson files "$(arr "${files[@]+"${files[@]}"}")" \
-  --argjson domain "$(arr "${domain_hits[@]+"${domain_hits[@]}"}")" \
+  --argjson domain "$(arr "${domain_hits[@]+"${domain_hits[@]}"}")" --argjson security "$security_hits" \
   --argjson triggers "$(arr "${triggers[@]+"${triggers[@]}"}")" \
   --argjson covers "$ci_covers" --argjson outside "$outside" --argjson outside_refs "$outside_refs" --argjson edited "$edited" --argjson prior "$prior" \
   --argjson advisory "$advisory" --argjson stop "$stop" '
@@ -341,7 +386,7 @@ facts=$(jq -n \
    draft: $draft, state: $state, labels: $labels,
    issue: (if $issue == "" then null else ($issue | tonumber) end), issue_title: $title,
    id_match: $id_match, gate_class: $gate, tier: $tier, ci: $ci, conflict: $conflict,
-   changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain,
+   changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain, security_hits: $security,
    signoff_triggers: $triggers, outside_comments: $outside, outside_refs: $outside_refs,
    issue_edited_after_open: $edited, prior_reviews: $prior, ci_covers: $covers, advisory: $advisory,
    stop: $stop}')

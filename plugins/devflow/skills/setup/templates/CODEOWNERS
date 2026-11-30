@@ -1,0 +1,3 @@
+# Files that define the gate and the agents' rules: a change needs a code owner's review.
+# Written by /devflow:setup. Takes effect once the base branch requires code-owner review.
+{{codeowners_lines}}

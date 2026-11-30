@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# process-guard: PreToolUse hook for the Bash and PowerShell tools.
+#
+# Denies a command that stops processes the agent did not start. Allowed: stopping a PID
+# the command holds in a variable, job spec or its own PID file (`kill "$pid"` after
+# `pid=$!`, `kill %1`, `kill $(cat server.pid)`, `Stop-Process -Id $p.Id`,
+# `taskkill /PID $pid`). Denied: stopping by name (`pkill`, `killall`, `taskkill /IM`,
+# `Stop-Process -Name`), by port (`fuser -k`, `kill-port`, `kill $(lsof -t -i:8080)`), by a
+# PID number written into the command, or by PIDs a process listing produced
+# (`kill $(pgrep node)`, `Get-Process node | Stop-Process`, `ps ... | xargs kill`). Text
+# inside quotes and heredoc bodies is not split into commands, so a commit message that
+# mentions a kill passes. A number in the command was
+# read off a listing of the whole machine, where a `node`, `python` or `cargo` process
+# may be the harness running the agent or the developer's own work.
+#
+# It reads command text only: a kill inside a script file the agent runs is not seen.
+# Reads the hook JSON on stdin; prints a PreToolUse deny decision or nothing. Each denial
+# is appended to DEVFLOW_HOOK_LOG when set.
+set -euo pipefail
+
+listing_re='(^|[^[:alnum:]_-])(tasklist|get-process|gps|pgrep|pidof|get-ciminstance|get-wmiobject|get-nettcpconnection|wmic|ps|lsof|netstat|ss)([^[:alnum:]_-]|$)'
+
+lists() { [[ ${1,,} =~ $listing_re ]]; }
+
+program() {
+  local base=${1##*[\\/]}
+  base=${base,,}
+  base=${base%.exe}
+  [[ $base == *taskkill ]] && base=taskkill
+  printf '%s' "$base"
+}
+
+# A PID the command keeps in a variable or job spec, not one written in or listed.
+kept() {
+  local t=${1#"${1%%[!-]*}"}
+  [[ ${t:0:1} == '$' || ${t:0:1} == '%' ]] && ! lists "$t"
+}
+
+taskkill_blocked() {
+  local a prev=""
+  for a in "$@"; do
+    [[ $a == /* ]] && a=${a,,}
+    case $a in /im|/fi) return 0 ;; esac
+    if [[ $prev == /pid ]] && ! kept "$a"; then return 0; fi
+    prev=$a
+  done
+  return 1
+}
+
+stop_blocked() {
+  local after=$1; shift
+  local args=("$@") targets=() i=0 a t
+  while ((i < ${#args[@]})); do
+    a=${args[i],,}
+    case $a in
+      -name|-processname) return 0 ;;
+      -id|-inputobject)
+        if ((i + 1 < ${#args[@]})); then
+          IFS=, read -ra t <<<"${args[i + 1]}"; targets+=("${t[@]}"); i=$((i + 2)); continue
+        fi ;;
+      -s|-n|-signal) i=$((i + 2)); continue ;;
+      --) targets+=("${args[@]:i+1}"); break ;;
+    esac
+    if [[ $a != -* ]]; then IFS=, read -ra t <<<"${args[i]}"; targets+=("${t[@]}"); fi
+    i=$((i + 1))
+  done
+  ((${#targets[@]})) || { [[ $after == true ]]; return; }
+  for t in "${targets[@]}"; do
+    [[ -n $t ]] || continue
+    kept "$t" || return 0
+  done
+  return 1
+}
+
+segment_blocked() {
+  local seg=$1 after=$2 tokens name a
+  # A command substitution becomes one token: LISTED when it lists processes or ports,
+  # else `$SUBST` (a PID the command reads back from its own file or job counts as kept).
+  local whole inner
+  while [[ $seg =~ \$\(([^()]*)\) ]]; do
+    whole=${BASH_REMATCH[0]} inner=${BASH_REMATCH[1]}
+    if lists "$inner"; then seg=${seg/"$whole"/LISTED}; else seg=${seg/"$whole"/\$SUBST}; fi
+  done
+  seg=${seg//[\"\']/}
+  read -ra tokens <<<"$seg"
+  while ((${#tokens[@]})); do
+    tokens[0]=${tokens[0]#"${tokens[0]%%[!({]*}"}
+    case $(program "${tokens[0]}") in
+      ''|sudo|nohup|command|exec|time|env|npx|pnpx|bunx) tokens=("${tokens[@]:1}") ;;
+      *=*) tokens=("${tokens[@]:1}") ;;
+      *) break ;;
+    esac
+  done
+  ((${#tokens[@]})) || return 1
+  name=$(program "${tokens[0]}")
+  local args=("${tokens[@]:1}")
+  case $name in
+    bash|sh|zsh|powershell|pwsh|cmd)
+      while ((${#args[@]})) && [[ ${args[0]} == -* || ${args[0],,} == /c || ${args[0],,} == /k ]]; do args=("${args[@]:1}"); done
+      ((${#args[@]})) && blocked_command "${args[*]}"; return ;;
+    pkill|killall|skill|kill-port) return 0 ;;
+    fuser)
+      for a in "${args[@]+"${args[@]}"}"; do [[ $a == -*k* && $a != --* ]] && return 0; done
+      return 1 ;;
+    taskkill) taskkill_blocked "${args[@]+"${args[@]}"}"; return ;;
+    kill|stop-process|spps) stop_blocked "$after" "${args[@]+"${args[@]}"}"; return ;;
+    xargs)
+      for a in "${args[@]+"${args[@]}"}"; do
+        case $(program "$a") in kill|stop-process|spps|pkill|killall|skill|taskkill) return 0 ;; esac
+      done
+      return 1 ;;
+    wmic) [[ ${seg,,} == *process* && ( ${seg,,} == *delete* || ${seg,,} == *terminate* ) ]]; return ;;
+    invoke-cimmethod) [[ ${seg,,} == *terminate* ]]; return ;;
+  esac
+  return 1
+}
+
+# Splits a command into statements (`;`, `&&`, `||`, newline) and pipeline segments (`|`)
+# outside quotes and `$(...)`, and skips heredoc bodies, so text inside a commit message,
+# an echo or a heredoc is never read as a command. A segment keeps its quotes; nested
+# shells (`bash -c "..."`) are split again by segment_blocked.
+blocked_command() {
+  local text=$1 n=${#1} i=0 c seg="" sq=false dq=false depth=0 after=false
+  local -a pending=()
+  local d line rest
+  end_segment() {
+    if [[ -n ${seg//[[:space:]]/} ]]; then
+      segment_blocked "$seg" "$after" && return 0
+      lists "$seg" && after=true
+    fi
+    seg=""
+    return 1
+  }
+  while ((i < n)); do
+    c=${text:i:1}
+    if $sq; then
+      [[ $c == "'" ]] && sq=false
+      seg+=$c; i=$((i + 1)); continue
+    fi
+    if [[ $c == "\\" ]]; then seg+=${text:i:2}; i=$((i + 2)); continue; fi
+    if $dq; then
+      [[ $c == '"' ]] && dq=false
+      seg+=$c; i=$((i + 1)); continue
+    fi
+    case $c in
+      "'") sq=true ;;
+      '"') dq=true ;;
+      '$')
+        if [[ ${text:i+1:1} == '(' ]]; then depth=$((depth + 1)); seg+="\$("; i=$((i + 2)); continue; fi ;;
+      ')') ((depth > 0)) && depth=$((depth - 1)) ;;
+    esac
+    if ((depth == 0)) && ! $sq && ! $dq; then
+      if [[ $c == '<' && ${text:i:2} == '<<' && ${text:i:3} != '<<<' ]]; then
+        rest=${text:i+2}
+        if [[ $rest =~ ^-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*) ]]; then pending+=("${BASH_REMATCH[1]}"); fi
+      fi
+      case $c in
+        $'\n'|';')
+          end_segment && return 0
+          after=false; i=$((i + 1))
+          if [[ $c == $'\n' ]]; then
+            for d in "${pending[@]+"${pending[@]}"}"; do
+              while ((i < n)); do
+                line=${text:i}; line=${line%%$'\n'*}
+                i=$((i + ${#line} + 1))
+                line=${line#"${line%%[!$'\t']*}"}
+                [[ $line == "$d" ]] && break
+              done
+            done
+            pending=()
+          fi
+          continue ;;
+        '&'|'|')
+          if [[ ${text:i+1:1} == "$c" ]]; then
+            end_segment && return 0
+            after=false; i=$((i + 2)); continue
+          fi
+          if [[ $c == '|' ]]; then end_segment && return 0; i=$((i + 1)); continue; fi ;;
+      esac
+    fi
+    seg+=$c; i=$((i + 1))
+  done
+  end_segment && return 0
+  return 1
+}
+
+input=$(cat)
+case $(jq -r '.tool_name // empty' <<<"$input" 2>/dev/null || true) in
+  Bash|PowerShell) ;;
+  *) exit 0 ;;
+esac
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
+[[ -n $cmd ]] || exit 0
+blocked_command "$cmd" || exit 0
+
+first=${cmd%%$'\n'*}
+[[ -z ${DEVFLOW_HOOK_LOG:-} ]] || echo "- process-guard: denied \`${first:0:100}\`" >>"$DEVFLOW_HOOK_LOG" 2>/dev/null || true
+jq -n --arg r "Denied by process-guard: stop only processes you started, by the PID you kept when you started them (\`pid=\$!\` then \`kill \"\$pid\"\`, or the background task's own stop). Killing by name, by a PID number written into the command, or by PIDs from a process listing can hit the harness running you or the developer's own processes. For a locked file or busy port, report what holds it and stop." \
+  '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'

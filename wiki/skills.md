@@ -1,6 +1,6 @@
 # Skills
 
-Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<name>`. `publish` and `pr-review` start only when typed; `orchestrate`, `refine` and `respond` stay model-invocable.
+Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<name>`. `setup`, `publish` and `pr-review` start only when typed; `orchestrate`, `refine` and `respond` stay model-invocable.
 
 | Skill | Kind | Arguments | Runs | Output |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<nam
 | `respond` | Delivery | PR number (optional) | Main session or headless | Fixes pushed, replies per thread |
 | `pr-review` | Delivery | PR number (optional), or `--dry-run <base>..<head> <issue>` | Main session or headless | One review: verdict, route, sign-off, blockers, follow-ups |
 | `ship` | Delivery | `--checkpoint` (optional) | Main session | Commit, push, PR; or a review summary |
+| `setup` | Setup | none | Main session, interactive only | devflow's baseline files written or proposed in a repository; nothing committed |
 | `sitrep` | Reporting | feature ID, item ID, `#issue` or `project` | Main session, read-only | Status report of at most ~15 lines |
 | `engineering-standards` | Knowledge | none | Preloaded into agents; not user-invocable | Language-neutral engineering standards |
 | `rust-standards` | Knowledge | none | Selected by the `Standards` setting; not user-invocable | Rust-only deltas on `engineering-standards` |
@@ -26,7 +27,9 @@ covered in [Planning](planning.md) and [Orchestration](orchestration.md).
 ## 1 comment-audit
 
 Audits only comments added or changed in the diff (against the merge base with the base
-ref, including uncommitted work); never changes code, then formats.
+ref, including uncommitted work); never changes code, then formats. It runs
+`scripts/comment-refs` first, which lists added comments naming an issue, PR or planning
+ID.
 
 | Action | Applies to |
 |---|---|
@@ -125,13 +128,16 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
 3. **Earlier blockers** (round 2 on): `refuter` in mode `fixed` closes or carries each.
 4. **Finders by tier.** Light (glue class, no domain path): `design-critic`. Full
    (domain class, a domain path, or label `review:full`): `defect-finder` and
-   `design-critic`, in parallel where the runtime allows, each on its default model.
+   `design-critic`. Either tier adds `security-critic` when `pr-facts` lists
+   `security_hits`
+   ([D0062](../docs/decisions/0062-security-is-its-own-finder-and-blocker-class.md)). They
+   run in parallel where the runtime allows, each on its default model.
 5. **Refute.** `refuter` checks each finding cold (light: blockers and questions; full:
    everything). Refuted findings are listed as Dropped. From round 2, a new blocker
    counts only on lines changed since the last review, when proven by a failing test, or
    when it is a plan deviation.
-6. **Verdict.** Blockers B1 to B6 (wrong behavior, unmet criterion, weakened gate,
-   broken written rule, changeability blocker, plan deviation) reject; otherwise
+6. **Verdict.** Blockers B1 to B7 (wrong behavior, unmet criterion, weakened gate,
+   broken written rule, changeability blocker, plan deviation, security) reject; otherwise
    approve. The skill classifies each confirmed finding and passes the findings, the
    facts and three judgment flags (security-relevant code, undeclared public API,
    incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
@@ -197,8 +203,11 @@ for every other rule. Covers crate layout, `Result`/panic wording, `thiserror`/`
 
 C#/.NET-only deltas, selected through `Standards`; it defers to `engineering-standards`
 for every other rule. Covers solution layout (`ProjectReference`, `Directory.Build.props`,
-central package management), the compiler and analyzers as gate, records and value
-objects, exceptions versus result types, `CancellationToken`, DI and validated options,
+central package management, the layer table kept as data for the architecture test), the
+compiler and analyzers as gate (including a shrink-only warning baseline for brownfield
+repos), dependencies and supply chain (NuGet audit as errors, committed lock files
+restored in locked mode, package source mapping, a license check, no new source or
+unexplained package from an agent), records and value objects, exceptions versus result types, `CancellationToken`, DI and validated options,
 `ILogger` templates, xUnit and Stryker.NET, and XML doc comments.
 
 ## 11 azure-standards
@@ -210,3 +219,18 @@ config promoted as one image, idempotent restartable jobs with explicit exit cod
 SIGTERM handling, stateless services with health and graceful shutdown, OpenTelemetry to
 Azure Monitor, and container image hygiene. Service choice, naming, networking, IaC and
 corporate policy are left to the project `CLAUDE.md`.
+
+## 12 setup
+
+Brings a new or existing repository to devflow's baseline, interactively
+([D0065](../docs/decisions/0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md)).
+It detects the stacks (Rust, .NET), the GitHub remote, branches, CI and an earlier setup,
+asks for the project contract one setting at a time with a proposed default, then writes
+or proposes the `CLAUDE.md` `## devflow` section (with `Stop gate: on`), a read-only
+`.claude/settings.json` with secret deny rules and the marketplace, a format hook,
+`.github/CODEOWNERS` on the human-only paths, a PR template, planning standards, a wiki
+index and, for .NET, the build, NuGet and warning-baseline files `dotnet-standards` asks
+for. An existing file is never overwritten: it is diffed and kept, merged or replaced on
+the user's word, and `.claude/devflow-setup.json` records what setup wrote so a re-run can
+tell a team's edits from a template change. It commits nothing and changes no GitHub
+setting; it prints the ruleset change (code-owner review on the base branch) for a person.

@@ -199,3 +199,26 @@ run "$SCRIPTS/pr-verdict" --bogus
 assert_rc 2
 run "$SCRIPTS/pr-verdict" --facts "$dir/nope" --findings "$dir/nope"
 assert_rc 2
+
+t "a B7 blocker rejects and a B7 finding of any kind sets human sign-off"
+facts; find_ 0 '{"id":"X1","class":"B7","kind":"blocker","in_changed_lines":true}'
+verdict
+assert_contains $'Verdict: reject\nRoute: fix\nSign-off: human'
+assert_contains "Sign-off because: a B7 security finding was confirmed"
+facts; find_ 0 '{"id":"F1","class":"B7","kind":"followup"}'
+verdict
+assert_contains $'Verdict: approve\nRoute: none\nSign-off: human'
+assert_contains "Follow-ups: F1"
+
+t "a carried B7 blocker routes to a human"
+facts fix
+find_ 3 '{"id":"X1","class":"B7","kind":"blocker","carried":true}'
+verdict
+assert_contains "Route: human"
+assert_contains "Route because: a B7 blocker is carried from an earlier round"
+
+t "a new B7 outside the changed lines in round 2 stays a blocker"
+facts fix; find_ 1 '{"id":"X2","class":"B7","kind":"blocker"}'
+verdict
+assert_contains "Blockers: X2"
+assert_lacks "Demoted"

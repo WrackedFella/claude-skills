@@ -7,6 +7,7 @@ and the planning standards it names. Unset optional items disable the step that 
 |---|---|---|---|
 | Gate command | yes | orchestrate, ship, agents | `just check` |
 | Mutation command | yes | orchestrate step 6 | `just mutants` |
+| `Stop gate` | no | the plugin's `gate-hook` Stop hook | `on`: before a session may finish with changed source, the hook runs the `Gate command` and blocks on red, once (a second stop goes through). Unset or `off`: inert. `/devflow:setup` writes `on` |
 | Base branch | yes | branches, PRs, diffs | `dev` |
 | Planning index and standards | yes | BA, Tech Lead, refine | where features and cards live; ID format; templates; statuses |
 | Domain-logic paths | yes | gate class, `pr-review` tier | crates holding game rules; matching items are `domain`, the rest `glue`. `scripts/pr-facts` reads the backticked globs of the nested list under the line naming the setting (`**` and `*` match across directories) |
@@ -34,6 +35,7 @@ and the planning standards it names. Unset optional items disable the step that 
 | `PR approval` | no | pr-review | `off` (default) or `agent`: `agent` lets a verdict of `approve` with `Sign-off: agent` be submitted as a forge approval; `off` posts it as a comment. A `reject` requests changes under either value |
 | `PR follow-ups` | no | pr-review | `comment` (default): follow-ups are listed in the review; `issue`: also filed (at most 3 per review, label `follow-up`, never `agent-ready`); `off`: omitted |
 | `Human-only paths` | no | pr-review | globs, in the same format as the domain-logic paths, whose changes always set `Sign-off: human`, on top of the built-in triggers |
+| `Security paths` | no | pr-review | globs, in the same format as the domain-logic paths, that `scripts/pr-facts` lists as `security_hits` on top of its built-in CI, infrastructure, auth-by-name and risky-construct rules; any hit runs `security-critic`, on either tier; `**` runs it on every review |
 | `CI covers` | no | pr-review | the commands CI already runs on every PR head, each with the backticked regex of its CI check name: ``gate (`^Gate`), mutation (`^Mutants`)``. When every matching check concluded success on the head, `scripts/pr-facts` reports `ci_covers.<command>.state: passed` and the defect finder does not rerun that command. The check must fail whenever the command would (a gate failure, a surviving mutant); a command with no regex, or no matching check, is rerun. GitHub only: `pr-facts` reads check runs through `gh` |
 | `Advisory reviewers` | no | pr-review, respond | backticked logins of reviewers whose comments are advisory, such as an automatic Copilot review (`copilot-pull-request-reviewer[bot]`, `Copilot`). `scripts/pr-facts` lists their top-level inline comments since the last review; `pr-review` sends each (at most 5) to the refuter as an unclassified finding and counts them on its `Advisory` line; `respond` never acts on their threads. Branch rules must not require their threads resolved for agent-merged PRs |
 | `Standards` | no | orchestrate, respond, pr-review, tech-lead, refine, BA, sitrep | ordered devflow skill names, e.g. `engineering-standards, dotnet-standards, azure-standards`; each resolves to `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` (devflow skills only), and workers receive only the paths in their brief; unset = `engineering-standards` |
@@ -41,6 +43,21 @@ and the planning standards it names. Unset optional items disable the step that 
 | `PR_REVIEW_MAX_ROUNDS` (repository variable, not `CLAUDE.md`) | no | pr-review | fix rounds before a reject routes to a person; default 3 |
 
 Review-point semantics are in [Overview](overview.md#human-review-points).
+
+### Gate add-ons
+
+Two plugin scripts turn prose rules into checks
+([D0064](../docs/decisions/0064-path-settings-and-comment-references-are-checked.md)). Each
+runs from the repository root, needs bash, git, grep and awk, and exits non-zero on a
+failure, so a project can append it to its `Gate command` or run it as a CI step:
+
+| Script | Fails when | devflow runs it |
+|---|---|---|
+| `${CLAUDE_PLUGIN_ROOT}/scripts/path-check` | a `Domain-logic paths`, `Human-only paths` or `Security paths` glob matches no tracked file, so a rename would silently drop code from the full review tier, human sign-off or the security read | orchestrate, before ship (step 12) |
+| `${CLAUDE_PLUGIN_ROOT}/scripts/comment-refs [--base <ref>]` | a comment line in a C-family source added since the merge base names an issue or PR (`#123`, `GH-123`, `PR 12`) or a planning ID (`ENG-F2-03`, `F2-03`) | comment-audit, first |
+
+CI running `comment-refs` needs the base branch fetched with full history
+(`fetch-depth: 0`). Headless runs need both scripts on the `--allowedTools` list.
 
 ## Operations
 

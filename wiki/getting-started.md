@@ -1,7 +1,10 @@
 # Getting started
 
 Steps to adopt devflow in a repository, in the order to do them. Steps 1 to 4 give a
-working interactive flow; 5 to 8 are optional.
+working interactive flow; 5 to 8 are optional. After step 1, `/devflow:setup` does most
+of steps 2 to 4 interactively (the contract, the allow list, CODEOWNERS, a PR template,
+planning standards) and writes nothing without showing it
+([setup](skills.md#12-setup)).
 [Moho](https://github.com/WrackedFella/moho) is the worked example throughout.
 
 | # | Step | Needed for |

@@ -16,11 +16,13 @@ report. All preload `engineering-standards`, apply the further standards named i
 | `devflow:reviewer` | opus | Read, Grep, Glob, Bash | nothing | Diff review against the spec, in orchestrate |
 | `devflow:defect-finder` | opus | Read, Grep, Glob, Edit, Write, Bash | scratch tests | Demonstrated defects in a PR (full tier) |
 | `devflow:design-critic` | opus | Read, Grep, Glob, Bash | nothing | Structure against written rules and Changeability |
+| `devflow:security-critic` | opus | Read, Grep, Glob, Bash | nothing | Exploitable vulnerabilities, secrets and attack surface in a PR (either tier, when `pr-facts` lists security hits) |
 | `devflow:refuter` | opus | Read, Grep, Glob, Edit, Write, Bash | scratch tests | Disproves one finding, or confirms a fix |
 
 No worker's tool list includes `Agent`, so workers cannot spawn subagents; that keeps
 fan-out at the orchestrator. `test-critic` and `reviewer` carry `maxTurns: 40`,
-`defect-finder` 60, `design-critic` 50, `acceptance-reviewer` 50 and `refuter` 30.
+`defect-finder` 60, `design-critic` 50, `security-critic` 50, `acceptance-reviewer` 50
+and `refuter` 30.
 
 Agents find callers with Grep;
 no code-graph MCP is configured (D0060).
@@ -142,9 +144,16 @@ expected fix; an ambiguity is a question with both readings and a proposed defau
   from `engineering-standards` Changeability, broken written rules (B4), a Footprint or
   tech-spec item the diff does not deliver (B6), scope beyond the spec. On the light tier
   it also checks B2 and B3.
+- **security-critic.** Cites a checklist row (access control, secrets, injection, request
+  forgery, authentication, cryptography, memory safety, logging, CI and deployment
+  surface, supply chain) or a written rule, and the path from an input or caller to the
+  harm. A finding with a present exploit path, or any secret in the repository, is a B7
+  blocker; a hardening gap with no path is a B7 follow-up. Runs the project's dependency
+  audit tool when one exists.
 - **refuter.** One finding per call, with a mandate to disprove it: reruns the test
   itself (B2 also on reverted code), checks the rule, the code path and the named item,
-  and may lower the severity, except that B2, B4 and B6 stay blockers. Mode `fixed`
+  and may lower the severity, except that B2, B4 and B6 stay blockers. A B7 is retraced
+  from input to sink and drops to a follow-up only when no present path reaches it. Mode `fixed`
   rechecks an earlier blocker at a new head. An advisory reviewer's comment arrives
   unclassified; the refuter settles its class or refutes it.
   Reports `CONFIRMED`, `REFUTED`, `FIXED` or `NOT FIXED` with what it ran.

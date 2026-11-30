@@ -1,6 +1,6 @@
 ---
 name: dotnet-standards
-description: "C#/.NET-specific engineering standards layered on engineering-standards: solution layout, compiler and analyzers as gate, records and value objects, exceptions vs result types, API error contracts, EF Core data access, CancellationToken, DI and options, ILogger, xUnit and Stryker.NET, XML docs. Load before writing, refactoring or reviewing C#/.NET code."
+description: "C#/.NET-specific engineering standards layered on engineering-standards: solution layout, compiler and analyzers as gate, dependencies and supply chain, records and value objects, exceptions vs result types, API error contracts, EF Core data access, CancellationToken, DI and options, ILogger, xUnit and Stryker.NET, XML docs. Load before writing, refactoring or reviewing C#/.NET code."
 user-invocable: false
 ---
 
@@ -22,6 +22,10 @@ against its official documentation before relying on it.
   MSBuild only rejects cycles, so enforce direction with an architecture test (for
   example NetArchTest or ArchUnitNET) or an analyzer. Split projects at deployable, reuse or
   layering boundaries only.
+- **Keep the layer table as data, not as code in the test.** Project to layer, and each
+  layer's allowed references, live in one data file or one test fixture that the
+  architecture test reads. Adding a project then means adding a row; a project with no
+  row fails the test, so a new project cannot skip the check.
 - **Share build settings in `Directory.Build.props`** and package versions in
   `Directory.Packages.props` (central package management), so one edit changes every
   project and versions cannot drift.
@@ -39,6 +43,39 @@ against its official documentation before relying on it.
   solution-wide `.editorconfig` severity to get green.
 - **Formatting is checked, not just applied:** `dotnet format --verify-no-changes`
   fails on drift, so style never reaches review.
+- **In a brownfield repo, existing warnings live in one baseline that only shrinks:** a
+  dedicated `.editorconfig` section or a `<NoWarn>` list in `Directory.Build.props`, one
+  line per rule or file. Fix a warning, then delete its line; never add to the baseline.
+  List the baseline file in the project's `Human-only paths`: an agent never edits it,
+  so the gate cannot be loosened to get green.
+
+## Dependencies
+
+- **Turn on NuGet audit and fail on it:** `<NuGetAudit>true</NuGetAudit>`,
+  `<NuGetAuditMode>all</NuGetAuditMode>` (direct and transitive; the default only from
+  net10.0) and `<NuGetAuditLevel>` set per project, `moderate` unless the project says
+  otherwise. Audit warnings (NU1901 to NU1904, low to critical) become errors through
+  `TreatWarningsAsErrors`; never list them in `<NoWarn>` or `<WarningsNotAsErrors>` to
+  get green. Fix by upgrading or removing the package. A single advisory may be
+  suppressed with a `NuGetAuditSuppress` item only as a human decision, with the reason
+  in the PR.
+- **Commit `packages.lock.json`** (`<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>`)
+  **and restore in CI with `dotnet restore --locked-mode`** (or
+  `<RestoreLockedMode>true</RestoreLockedMode>`), so the build gets exactly the reviewed
+  graph and a changed dependency shows up in the diff.
+- **Map every package to a named source** with `<packageSourceMapping>` in `nuget.config`
+  (`<clear />` the sources, then one `<packageSource>` per source with
+  `<package pattern="..." />` entries). A package can then only come from the source that
+  owns its id, which blocks dependency confusion and typosquatting. Mapping applies at
+  restore; it does not cover `dotnet package add` or `dotnet list package`.
+- **Use central package management** (`Directory.Packages.props`) in any repo with more
+  than one project.
+- **Check each new package's license against the project's allow-list** before adding
+  it, with a license-scanning tool or by hand. Confirm a tool's own license and that it
+  is maintained before adopting it.
+- **An agent never adds a package source, and never adds a package without stating why
+  in the PR** (what it is for, why the framework or an existing package does not cover
+  it, its license).
 
 ## Domain modeling
 
