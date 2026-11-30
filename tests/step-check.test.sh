@@ -279,14 +279,14 @@ assert_json .decision '"block"'
 assert_contains "merge-base origin/dev HEAD"
 
 t "every stop of an orchestrate run pushes the work branch, and never the base branch"
-repo="$dir/work"; git init -q --bare "$dir/remote.git"; git init -q -b feat/x "$repo"
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
-git -C "$repo" remote add origin "$dir/remote.git"
+work="$dir/work"; git init -q --bare "$dir/remote.git"; git init -q -b feat/x "$repo"
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+git -C "$work" remote add origin "$dir/remote.git"
 export GITHUB_STEP_SUMMARY="$dir/summary.md"
-push_input() { jq -cn --arg p "$dir/noship.jsonl" --arg c "$repo" '{transcript_path:$p, stop_hook_active:false, cwd:$c}'; }
+push_input() { jq -cn --arg p "$dir/noship.jsonl" --arg c "$work" '{transcript_path:$p, stop_hook_active:false, cwd:$c}'; }
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
 git -C "$dir/remote.git" rev-parse -q --verify refs/heads/feat/x >/dev/null || _fail "work branch not pushed"
 grep -q 'pushed feat/x' "$GITHUB_STEP_SUMMARY" || _fail "no summary note: $(cat "$GITHUB_STEP_SUMMARY")"
-git -C "$repo" checkout -q -b dev
+git -C "$work" checkout -q -b dev
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
 git -C "$dir/remote.git" rev-parse -q --verify refs/heads/dev >/dev/null && _fail "pushed the base branch"
