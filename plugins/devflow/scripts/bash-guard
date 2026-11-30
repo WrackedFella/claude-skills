@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# bash-guard: PreToolUse hook for the Bash tool in headless runs.
+#
+# A headless run's allow-list denies a command with a bare "permission denied", and the
+# agent answers with another variant of the same command (heredoc edits, recursive rm,
+# `grep -r` outside the repository, env and auth probes). This hook recognises those
+# shapes and denies them first, naming the tool or fact that replaces them, so the retry
+# is the right call. It never allows anything the allow-list denies and never denies a
+# command the allow-list would accept, apart from the probes below, which have no use in
+# a headless run.
+#
+# Reads the hook JSON on stdin; prints a PreToolUse deny decision or nothing. Outside
+# GitHub Actions (GITHUB_ACTIONS=true) it does nothing. Each denial is appended to
+# DEVFLOW_HOOK_LOG when set.
+set -euo pipefail
+
+[[ ${GITHUB_ACTIONS:-} == true ]] || exit 0
+input=$(cat)
+[[ $(jq -r '.tool_name // empty' <<<"$input") == Bash ]] || exit 0
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
+cwd=$(jq -r '.cwd // empty' <<<"$input")
+root=${CLAUDE_PROJECT_DIR:-${cwd:-$PWD}}
+[[ -n $cmd ]] || exit 0
+first=${cmd%%$'\n'*}
+
+reason=""
+seg='(^|[;&|(])[[:space:]]*'
+heredoc='(^|[^<])<<-?[[:space:]]*[A-Za-z_\x27"\\]'
+if [[ $first =~ $heredoc \
+  || $first =~ ${seg}(python3?|perl|ruby)([[:space:]]|$) \
+  || $first =~ ${seg}node[[:space:]]+(-e|--eval) \
+  || $first =~ ${seg}sed[[:space:]]+-[a-zA-Z]*i ]]; then
+  reason="Interpreters, heredocs and in-place sed are not allowed in a headless run. Change a file with the Edit tool (one replacement per call, or replace_all) and create one with the Write tool."
+fi
+if [[ -z $reason ]]; then
+  if [[ $first =~ (^|[;&|[:space:]])rm[[:space:]]+(-[a-zA-Z]*[rR]|--recursive) ]]; then
+    reason="Recursive rm is denied. List the files with the Glob tool and remove each with one \`rm <path>\` call, or \`git rm -r <path>\` for tracked files; leave an untracked scratch directory alone."
+  elif [[ $first =~ (^|[;&|[:space:]])(echo|printf|printenv|env)([[:space:]]|$) && $first =~ (GITHUB_ACTIONS|CLAUDE_CODE_REMOTE|GH_TOKEN|GITHUB_TOKEN|printenv|(^|[[:space:]])env([[:space:]]|$)) ]]; then
+    reason="Do not probe the environment. This run is headless: GITHUB_ACTIONS=true and CLAUDE_CODE_REMOTE is unset, so skip any setup command the project names for cloud threads."
+  elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]]+auth([[:space:]]|$) ]]; then
+    reason="Do not probe gh authentication. gh is already authenticated through GH_TOKEN; use the gh commands the skill names, and treat a failure of one of them as the failure to report."
+  elif [[ $first =~ (^|[;&|[:space:]])(grep|rg)[[:space:]] ]]; then
+    for w in $first; do
+      if [[ $w == /* && $w != "$root"* && $w != /tmp/* && $w != /home/runner/.claude/plugins/* ]]; then
+        reason="Search only inside the working directory ($root). Use the Grep tool with its path and glob arguments; regex alternation is written a|b there."
+        break
+      fi
+    done
+  elif [[ $first =~ ^cd[[:space:]] && $first =~ (\;|\&\&) ]]; then
+    reason="Do not chain commands behind cd: the shell already starts in the working directory. Issue one command per Bash call."
+  fi
+fi
+
+[[ -n $reason ]] || exit 0
+[[ -z ${DEVFLOW_HOOK_LOG:-} ]] || echo "- bash-guard: denied \`${first:0:100}\`" >>"$DEVFLOW_HOOK_LOG" 2>/dev/null || true
+jq -n --arg r "Denied by bash-guard: $reason" \
+  '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'

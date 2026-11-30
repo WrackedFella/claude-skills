@@ -290,3 +290,33 @@ grep -q 'pushed feat/x' "$GITHUB_STEP_SUMMARY" || _fail "no summary note: $(cat 
 git -C "$work" checkout -q -b dev
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
 git -C "$dir/remote.git" rev-parse -q --verify refs/heads/dev >/dev/null && _fail "pushed the base branch"
+
+t "a slash command recorded as command tags still names the item"
+{ user $'<command-message>devflow:orchestrate</command-message>\n<command-name>/devflow:orchestrate</command-name>\n<command-args>1204</command-args>'; agent design-critic; } >"$dir/tags.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/tags.jsonl"
+assert_json .issue '"1204"'
+
+t "the second stop pauses the item named by the event payload when the transcript has no number"
+{ user $'<command-message>devflow:orchestrate</command-message>\n<command-name>/devflow:orchestrate</command-name>'; agent design-critic; } >"$dir/nonumber.jsonl"
+jq -cn '{issue:{number:77}}' >"$dir/event.json"
+: >"$GH_LOG"
+run env GITHUB_ACTIONS=true GITHUB_EVENT_PATH="$dir/event.json" CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nonumber.jsonl" true)"
+grep -q '^issue edit 77 --add-label agent-paused' "$GH_LOG" || _fail "event item not paused: $(cat "$GH_LOG")"
+jq -cn '{inputs:{issue:"78"}}' >"$dir/event.json"
+: >"$GH_LOG"
+run env GITHUB_ACTIONS=true GITHUB_EVENT_PATH="$dir/event.json" CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nonumber.jsonl" true)"
+grep -q '^issue edit 78 --add-label agent-paused' "$GH_LOG" || _fail "dispatch item not paused: $(cat "$GH_LOG")"
+
+t "every stop is noted in the file the workflow prints, including a stop that needed no action"
+export DEVFLOW_HOOK_LOG="$dir/hooks.log"; : >"$DEVFLOW_HOOK_LOG"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/full.jsonl")"
+grep -q 'step-check: complete run' "$DEVFLOW_HOOK_LOG" || _fail "no note: $(cat "$DEVFLOW_HOOK_LOG")"
+: >"$DEVFLOW_HOOK_LOG"
+{ user "just a chat"; } >"$dir/chat.jsonl"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/chat.jsonl")"
+grep -q 'not an orchestrate run' "$DEVFLOW_HOOK_LOG" || _fail "no note: $(cat "$DEVFLOW_HOOK_LOG")"
+: >"$DEVFLOW_HOOK_LOG"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/missing.jsonl")"
+assert_rc 2
+grep -q 'no transcript' "$DEVFLOW_HOOK_LOG" || _fail "no note: $(cat "$DEVFLOW_HOOK_LOG")"
+unset DEVFLOW_HOOK_LOG

@@ -69,3 +69,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0056](0056-headless-runs-pause-instead-of-ending-silently.md) | A headless run that cannot ship pauses, and a stop loses nothing | Accepted | 2026-11-30 |
 | [D0057](0057-chain-slots-count-active-items-and-start-by-priority.md) | The chain's run cap counts items that occupy a run, and free slots go to the highest priority | Accepted | 2026-11-30 |
 | [D0058](0058-outside-content-is-data-and-never-reaches-a-skill.md) | Outside comments never reach a skill; only owner, member and collaborator content is trusted | Accepted | 2026-11-30 |
+| [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
