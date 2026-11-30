@@ -199,8 +199,11 @@ for every other rule. Covers crate layout, `Result`/panic wording, `thiserror`/`
 
 C#/.NET-only deltas, selected through `Standards`; it defers to `engineering-standards`
 for every other rule. Covers solution layout (`ProjectReference`, `Directory.Build.props`,
-central package management), the compiler and analyzers as gate, records and value
-objects, exceptions versus result types, `CancellationToken`, DI and validated options,
+central package management, the layer table kept as data for the architecture test), the
+compiler and analyzers as gate (including a shrink-only warning baseline for brownfield
+repos), dependencies and supply chain (NuGet audit as errors, committed lock files
+restored in locked mode, package source mapping, a license check, no new source or
+unexplained package from an agent), records and value objects, exceptions versus result types, `CancellationToken`, DI and validated options,
 `ILogger` templates, xUnit and Stryker.NET, and XML doc comments.
 
 ## 11 azure-standards
