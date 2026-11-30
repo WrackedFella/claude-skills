@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# setup-files: file bookkeeping for /devflow:setup. Run from the repository being set up.
+#
+#   setup-files check <target> <rendered>     how <target> relates to the rendered template
+#   setup-files record <target> <template>    note <target>'s current content in the manifest
+#   setup-files merge-json <current> <new>    <current> with <new>'s entries added, on stdout
+#   setup-files warning-ids <build-log>       distinct .NET warning ids in a build log
+#
+# check prints one state:
+#   missing     <target> does not exist: write it
+#   identical   <target> already equals the rendered template: nothing to do
+#   untouched   <target> is as setup last wrote it and the template has moved: offer the update
+#   edited      <target> changed since setup wrote it: show the diff and ask
+#   foreign     <target> exists and setup never wrote it: show the diff and ask
+#
+# The manifest is .claude/devflow-setup.json. Contents are compared with CRLF normalized
+# to LF, so a checkout's autocrlf does not count as an edit. merge-json merges objects key
+# by key and arrays as unions; it never removes or changes an entry <current> already has,
+# and a scalar <current> sets wins.
+#
+# Exit codes: 0 done, 2 usage error or unreadable file.
+set -euo pipefail
+
+manifest=.claude/devflow-setup.json
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+usage() { sed -n '2,21p' "$0" >&2; exit 2; }
+fail() { echo "setup-files: $*" >&2; exit 2; }
+need() { [[ -r $1 ]] || fail "cannot read $1"; }
+
+digest() {
+  if command -v sha256sum >/dev/null; then tr -d '\r' <"$1" | sha256sum | cut -d' ' -f1
+  else tr -d '\r' <"$1" | shasum -a 256 | cut -d' ' -f1; fi
+}
+key() { local k=${1#./}; printf '%s' "${k//\\//}"; }
+load_manifest() { if [[ -r $manifest ]]; then jq -c '.files //= {}' "$manifest"; else echo '{"files":{}}'; fi; }
+
+cmd=${1:-}
+case $cmd in
+  check)
+    [[ $# -eq 3 ]] || usage
+    target=$2 rendered=$3
+    need "$rendered"
+    [[ -e $target ]] || { echo missing; exit 0; }
+    current=$(digest "$target")
+    [[ $current == "$(digest "$rendered")" ]] && { echo identical; exit 0; }
+    recorded=$(load_manifest | jq -r --arg k "$(key "$target")" '.files[$k].sha256 // empty') || fail "$manifest is not JSON"
+    if [[ -z $recorded ]]; then echo foreign
+    elif [[ $recorded == "$current" ]]; then echo untouched
+    else echo edited; fi
+    ;;
+  record)
+    [[ $# -eq 3 ]] || usage
+    target=$2 template=$3
+    need "$target"
+    commit=$(git -C "$here/.." rev-parse HEAD 2>/dev/null || echo unknown)
+    m=$(load_manifest) || fail "$manifest is not JSON"
+    mkdir -p "$(dirname "$manifest")"
+    jq --arg k "$(key "$target")" --arg t "$template" --arg c "$commit" \
+      --arg s "$(digest "$target")" --arg d "$(date +%Y-%m-%d)" \
+      '.files[$k] = {template: $t, plugin_commit: $c, sha256: $s, written: $d} | .files |= (to_entries | sort_by(.key) | from_entries)' \
+      <<<"$m" >"$manifest.tmp" && mv "$manifest.tmp" "$manifest"
+    ;;
+  merge-json)
+    [[ $# -eq 3 ]] || usage
+    need "$2"; need "$3"
+    jq -n --slurpfile a "$2" --slurpfile b "$3" '
+      def m($x; $y):
+        if ($x | type) == "object" and ($y | type) == "object" then
+          reduce ($y | keys_unsorted[]) as $k ($x; .[$k] = (if $x | has($k) then m($x[$k]; $y[$k]) else $y[$k] end))
+        elif ($x | type) == "array" and ($y | type) == "array" then $x + ($y - $x)
+        else $x end;
+      m($a[0]; $b[0])' || fail "invalid JSON in $2 or $3"
+    ;;
+  warning-ids)
+    [[ $# -eq 2 ]] || usage
+    need "$2"
+    { grep -oE '\bwarning (CS|CA|IDE|NU|MSB|SA|xUnit|ASP|SYSLIB)[0-9]+\b' "$2" || true; } | cut -d' ' -f2 | sort -u
+    ;;
+  -h|--help) sed -n '2,21p' "$0" ;;
+  *) usage ;;
+esac

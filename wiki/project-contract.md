@@ -7,6 +7,7 @@ and the planning standards it names. Unset optional items disable the step that 
 |---|---|---|---|
 | Gate command | yes | orchestrate, ship, agents | `just check` |
 | Mutation command | yes | orchestrate step 6 | `just mutants` |
+| `Stop gate` | no | the plugin's `gate-hook` Stop hook | `on`: before a session may finish with changed source, the hook runs the `Gate command` and blocks on red, once (a second stop goes through). Unset or `off`: inert. `/devflow:setup` writes `on` |
 | Base branch | yes | branches, PRs, diffs | `dev` |
 | Planning index and standards | yes | BA, Tech Lead, refine | where features and cards live; ID format; templates; statuses |
 | Domain-logic paths | yes | gate class, `pr-review` tier | crates holding game rules; matching items are `domain`, the rest `glue`. `scripts/pr-facts` reads the backticked globs of the nested list under the line naming the setting (`**` and `*` match across directories) |

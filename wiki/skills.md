@@ -1,6 +1,6 @@
 # Skills
 
-Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<name>`. `publish` and `pr-review` start only when typed; `orchestrate`, `refine` and `respond` stay model-invocable.
+Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<name>`. `setup`, `publish` and `pr-review` start only when typed; `orchestrate`, `refine` and `respond` stay model-invocable.
 
 | Skill | Kind | Arguments | Runs | Output |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Definitions: `plugins/devflow/skills/<name>/SKILL.md`. Invoked as `/devflow:<nam
 | `respond` | Delivery | PR number (optional) | Main session or headless | Fixes pushed, replies per thread |
 | `pr-review` | Delivery | PR number (optional), or `--dry-run <base>..<head> <issue>` | Main session or headless | One review: verdict, route, sign-off, blockers, follow-ups |
 | `ship` | Delivery | `--checkpoint` (optional) | Main session | Commit, push, PR; or a review summary |
+| `setup` | Setup | none | Main session, interactive only | devflow's baseline files written or proposed in a repository; nothing committed |
 | `sitrep` | Reporting | feature ID, item ID, `#issue` or `project` | Main session, read-only | Status report of at most ~15 lines |
 | `engineering-standards` | Knowledge | none | Preloaded into agents; not user-invocable | Language-neutral engineering standards |
 | `rust-standards` | Knowledge | none | Selected by the `Standards` setting; not user-invocable | Rust-only deltas on `engineering-standards` |
@@ -217,3 +218,18 @@ config promoted as one image, idempotent restartable jobs with explicit exit cod
 SIGTERM handling, stateless services with health and graceful shutdown, OpenTelemetry to
 Azure Monitor, and container image hygiene. Service choice, naming, networking, IaC and
 corporate policy are left to the project `CLAUDE.md`.
+
+## 12 setup
+
+Brings a new or existing repository to devflow's baseline, interactively
+([D0065](../docs/decisions/0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md)).
+It detects the stacks (Rust, .NET), the GitHub remote, branches, CI and an earlier setup,
+asks for the project contract one setting at a time with a proposed default, then writes
+or proposes the `CLAUDE.md` `## devflow` section (with `Stop gate: on`), a read-only
+`.claude/settings.json` with secret deny rules and the marketplace, a format hook,
+`.github/CODEOWNERS` on the human-only paths, a PR template, planning standards, a wiki
+index and, for .NET, the build, NuGet and warning-baseline files `dotnet-standards` asks
+for. An existing file is never overwritten: it is diffed and kept, merged or replaced on
+the user's word, and `.claude/devflow-setup.json` records what setup wrote so a re-run can
+tell a team's edits from a template change. It commits nothing and changes no GitHub
+setting; it prints the ruleset change (code-owner review on the base branch) for a person.

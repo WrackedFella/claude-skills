@@ -75,3 +75,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
 | [D0063](0063-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Proposed | 2026-11-30 |
 | [D0064](0064-path-settings-and-comment-references-are-checked.md) | Path settings and comment references are checked by scripts, not prose | Proposed | 2026-11-30 |
+| [D0065](0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) | A setup skill writes devflow's baseline into a repository, and the gate runs at Stop | Proposed | 2026-11-30 |
