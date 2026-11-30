@@ -242,12 +242,22 @@ gh_stub() { case $* in "pr list"*) echo "$prs" ;; esac; }
 export -f gh_stub
 second() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$1" true)"; }
 
-t "the second stop without a PR comments on the issue and labels needs-human"
+t "the second stop without a PR pauses the item: a Paused comment and agent-paused"
 second "$dir/noship.jsonl"
 assert_rc 0
 assert_out ""
-grep -q '^issue comment 12 ' "$GH_LOG" || _fail "no issue comment: $(cat "$GH_LOG")"
-grep -q '^issue edit 12 --add-label needs-human' "$GH_LOG" || _fail "no label: $(cat "$GH_LOG")"
+grep -q '^issue comment 12 --body Paused: needs a human answer' "$GH_LOG" || _fail "no pause comment: $(cat "$GH_LOG")"
+grep -q 'starting with `Resume`' "$GH_LOG" || _fail "no resume line: $(cat "$GH_LOG")"
+grep -q '^issue edit 12 --add-label agent-paused' "$GH_LOG" || _fail "no label: $(cat "$GH_LOG")"
+grep -q 'needs-human' "$GH_LOG" && _fail "labelled needs-human"
+
+t "the pause comment lists the commands the run was denied"
+{ full_run | grep -v 'gh pr create'
+  call Bash '{"command":"git diff $(git merge-base origin/dev HEAD)"}' | jq -c '.message.content[0].id="d1"'
+  jq -cn '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"d1", is_error:true, content:"Permission to use Bash has been denied."}]}}'
+} >"$dir/denied.jsonl"
+second "$dir/denied.jsonl"
+grep -q 'merge-base origin/dev HEAD' "$GH_LOG" || _fail "denied command not listed: $(cat "$GH_LOG")"
 
 t "the second stop leaves an item alone when a PR for it is already open"
 prs=1; export prs
@@ -262,3 +272,21 @@ grep -q '^issue comment' "$GH_LOG" && _fail "commented on a paused run"
 t "the second stop leaves a run that opened its PR alone"
 second "$dir/full.jsonl"
 grep -q '^issue comment' "$GH_LOG" && _fail "commented on a shipped run"
+
+t "the first block lists the denied commands so the run stops retrying them"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/denied.jsonl")"
+assert_json .decision '"block"'
+assert_contains "merge-base origin/dev HEAD"
+
+t "every stop of an orchestrate run pushes the work branch, and never the base branch"
+repo="$dir/work"; git init -q --bare "$dir/remote.git"; git init -q -b feat/x "$repo"
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+git -C "$repo" remote add origin "$dir/remote.git"
+export GITHUB_STEP_SUMMARY="$dir/summary.md"
+push_input() { jq -cn --arg p "$dir/noship.jsonl" --arg c "$repo" '{transcript_path:$p, stop_hook_active:false, cwd:$c}'; }
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
+git -C "$dir/remote.git" rev-parse -q --verify refs/heads/feat/x >/dev/null || _fail "work branch not pushed"
+grep -q 'pushed feat/x' "$GITHUB_STEP_SUMMARY" || _fail "no summary note: $(cat "$GITHUB_STEP_SUMMARY")"
+git -C "$repo" checkout -q -b dev
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
+git -C "$dir/remote.git" rev-parse -q --verify refs/heads/dev >/dev/null && _fail "pushed the base branch"

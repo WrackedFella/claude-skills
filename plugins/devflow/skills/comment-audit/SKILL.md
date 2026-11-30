@@ -11,8 +11,11 @@ background: false
 Audit only the comments added or changed in this diff. Never change code.
 
 1. Find the base: use `$base` if given, else the project's base branch from its
-   `CLAUDE.md`, else `origin/main`. Find the fork point with
-   `git merge-base <base> HEAD`, then diff with `git diff <fork-point>` so uncommitted work is included.
+   `CLAUDE.md`, else `origin/main`. Run `git merge-base <base> HEAD` as its own command
+   and read the fork point from its output; then run `git diff <fork-point> -U0` as the
+   next command, so uncommitted work is included. Read the diff itself for added comment
+   lines; do not pipe it through `grep`, `head` or `tail`, and use no `$(...)`, `&&`, `;`
+   or `cd` (headless runs allow one plain command per Bash call and deny the rest).
 2. For each added or modified comment line (including `///` and `//!` docs):
 
    **Keep** it only if it carries information the code cannot:
@@ -43,7 +46,8 @@ Audit only the comments added or changed in this diff. Never change code.
 
    **Flag, don't edit:** `TODO`, `FIXME`, `HACK`, `XXX`, and any comment you are unsure
    about.
-3. Edit the files. Then run the project's formatter so the diff stays clean.
+3. Edit the files with the Edit tool (never `sed -i`, a script or a heredoc). Then run the
+   project's formatter as its own command so the diff stays clean.
 
 Report counts (removed / tightened / flagged) and list each flagged comment as
 `file:line — reason`.
