@@ -74,3 +74,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0061](0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) | pr-review writes its review to a file first; the workflow can post it with a fresh token | Accepted | 2026-11-30 |
 | [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
 | [D0063](0063-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Proposed | 2026-11-30 |
+| [D0064](0064-path-settings-and-comment-references-are-checked.md) | Path settings and comment references are checked by scripts, not prose | Proposed | 2026-11-30 |

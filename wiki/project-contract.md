@@ -43,6 +43,21 @@ and the planning standards it names. Unset optional items disable the step that 
 
 Review-point semantics are in [Overview](overview.md#human-review-points).
 
+### Gate add-ons
+
+Two plugin scripts turn prose rules into checks
+([D0064](../docs/decisions/0064-path-settings-and-comment-references-are-checked.md)). Each
+runs from the repository root, needs bash, git, grep and awk, and exits non-zero on a
+failure, so a project can append it to its `Gate command` or run it as a CI step:
+
+| Script | Fails when | devflow runs it |
+|---|---|---|
+| `${CLAUDE_PLUGIN_ROOT}/scripts/path-check` | a `Domain-logic paths`, `Human-only paths` or `Security paths` glob matches no tracked file, so a rename would silently drop code from the full review tier, human sign-off or the security read | orchestrate, before ship (step 12) |
+| `${CLAUDE_PLUGIN_ROOT}/scripts/comment-refs [--base <ref>]` | a comment line in a C-family source added since the merge base names an issue or PR (`#123`, `GH-123`, `PR 12`) or a planning ID (`ENG-F2-03`, `F2-03`) | comment-audit, first |
+
+CI running `comment-refs` needs the base branch fetched with full history
+(`fetch-depth: 0`). Headless runs need both scripts on the `--allowedTools` list.
+
 ## Operations
 
 The operations skills perform on work items and PRs (read work item, edit body, comment on

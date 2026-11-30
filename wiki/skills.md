@@ -26,7 +26,9 @@ covered in [Planning](planning.md) and [Orchestration](orchestration.md).
 ## 1 comment-audit
 
 Audits only comments added or changed in the diff (against the merge base with the base
-ref, including uncommitted work); never changes code, then formats.
+ref, including uncommitted work); never changes code, then formats. It runs
+`scripts/comment-refs` first, which lists added comments naming an issue, PR or planning
+ID.
 
 | Action | Applies to |
 |---|---|
