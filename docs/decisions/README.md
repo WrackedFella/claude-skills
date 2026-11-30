@@ -71,5 +71,6 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0058](0058-outside-content-is-data-and-never-reaches-a-skill.md) | Outside comments never reach a skill; only owner, member and collaborator content is trusted | Accepted | 2026-11-30 |
 | [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
 | [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Proposed | 2026-11-30 |
-| [D0061](0061-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
-| [D0062](0062-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Proposed | 2026-11-30 |
+| [D0061](0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) | pr-review writes its review to a file first; the workflow can post it with a fresh token | Accepted | 2026-11-30 |
+| [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
+| [D0063](0063-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Proposed | 2026-11-30 |

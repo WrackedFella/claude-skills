@@ -1,4 +1,4 @@
-# D0062 Agents stop only processes they started, enforced by a hook
+# D0063 Agents stop only processes they started, enforced by a hook
 
 - **Status:** Proposed, 2026-11-30 (port from the .NET fork, where it has run since 2026-11-19).
 - **Decision:**

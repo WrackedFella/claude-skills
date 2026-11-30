@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Posts a review that pr-review wrote to a file, as the caller's identity.
+#
+#   pr-post <pr-number> <review.json>
+#
+# <review.json> is the *Submit review* payload (`event`, `body`, `commit_id`, optional
+# `comments[]`). A workflow runs this after the review step with a fresh token, so a
+# review that finished after the first token expired (an hour on a GitHub App) still
+# posts. The review is never posted for a head that has moved since it was written.
+# A refused REQUEST_CHANGES or APPROVE (the forge refuses both on one's own PR) is
+# retried once as COMMENT with the body unchanged. When the body's Route line is
+# `human`, the PR is labelled `needs-human`.
+#
+# Exit codes: 0 posted, 1 usage or forge error, 3 the head moved (nothing posted).
+set -euo pipefail
+
+die() { echo "pr-post: $*" >&2; exit "${2:-1}"; }
+
+[[ $# -eq 2 ]] || die "usage: pr-post <pr> <review.json>"
+pr=$1 file=$2
+[[ $pr =~ ^[0-9]+$ ]] || die "PR must be a number"
+[[ -f $file ]] || die "no such file: $file"
+jq -e '(.event | IN("REQUEST_CHANGES","APPROVE","COMMENT")) and (.body | startswith("Verdict:")) and (.commit_id | length > 0)' "$file" >/dev/null \
+  || die "$file is not a review: needs event, a body starting with 'Verdict:' and commit_id"
+
+if [[ -n ${GITHUB_REPOSITORY:-} ]]; then
+  repo=$GITHUB_REPOSITORY
+else
+  url=$(git remote get-url origin) || die "no origin remote"
+  url=${url%.git}
+  repo=$(awk -F'[/:]' '{print $(NF-1) "/" $NF}' <<<"$url")
+fi
+
+reviewed=$(jq -r .commit_id "$file")
+head=$(gh api "repos/$repo/pulls/$pr" --jq .head.sha) || die "cannot read PR $pr"
+[[ $head == "$reviewed" ]] || die "head moved from $reviewed to $head; the review is stale and was not posted" 3
+
+if ! gh api "repos/$repo/pulls/$pr/reviews" --input "$file" >/dev/null; then
+  event=$(jq -r .event "$file")
+  [[ $event != COMMENT ]] || die "the forge refused the review"
+  echo "pr-post: $event refused; posting as COMMENT" >&2
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  jq '.event = "COMMENT"' "$file" >"$tmp"
+  gh api "repos/$repo/pulls/$pr/reviews" --input "$tmp" >/dev/null || die "the forge refused the review"
+fi
+
+if [[ $(jq -r '.body | split("\n")[:4] | map(select(test("^Route: *human"))) | length' "$file") -gt 0 ]]; then
+  gh api "repos/$repo/issues/$pr/labels" -f 'labels[]=needs-human' >/dev/null || echo "pr-post: could not label needs-human" >&2
+fi
+echo "pr-post: posted review of $reviewed on #$pr"

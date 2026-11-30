@@ -1,4 +1,4 @@
-# D0061 Security is its own PR-review finder and blocker class (B7)
+# D0062 Security is its own PR-review finder and blocker class (B7)
 
 - **Status:** Proposed, 2026-11-30 (port from the .NET fork, where it has run since its pr-review port).
 - **Decision:**

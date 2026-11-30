@@ -127,7 +127,7 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    `security-critic` when `pr-facts` lists `security_hits`. Full (domain class, a domain
    path, or label `review:full`): `defect-finder`, `design-critic` and `security-critic`,
    in parallel where the runtime allows, each on its default model
-   ([D0061](../docs/decisions/0061-security-is-its-own-finder-and-blocker-class.md)).
+   ([D0062](../docs/decisions/0062-security-is-its-own-finder-and-blocker-class.md)).
 5. **Refute.** `refuter` checks each finding cold (light: blockers and questions; full:
    everything). Refuted findings are listed as Dropped. From round 2, a new blocker
    counts only on lines changed since the last review, when proven by a failing test, or

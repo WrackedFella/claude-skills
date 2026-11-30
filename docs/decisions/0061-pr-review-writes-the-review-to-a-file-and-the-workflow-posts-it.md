@@ -1,0 +1,13 @@
+# D0061 pr-review writes its review to a file first, and the workflow can post it with a fresh token
+
+- **Status:** Accepted, 2026-11-30 (moho FPS lane's request). Amends D0017's posting path only; the verdict rules are unchanged.
+- **Decision:**
+  - `pr-review` writes the whole review (`event`, `body`, `comments[]`, `commit_id`) to a file (`--out`, default in the system temp directory) before it submits. A failed submit is reported as `Submit failed: <error>` with the file's path, and the skill stops without rebuilding the payload.
+  - `pr-review --write-only` stops after writing the file. `scripts/pr-post <pr> <file>` posts it: it refuses a head that moved (exit 3), retries a refused `REQUEST_CHANGES` or `APPROVE` once as `COMMENT`, and labels `needs-human` when the body's `Route` is `human`. A workflow runs it as its own step with a token created just before, so the token's age no longer limits how long a review may run.
+  - `scripts/pr-facts --out <file>` writes the facts JSON to the file and prints one summary line. The skill uses it in §1 instead of a `>` redirect.
+  - `operations.md` tells headless workers to put scratch output in the system temp directory and leave it. Only a probe test, which must sit with the tests, is deleted with `rm <path>`; the consuming workflow grants `Bash(rm:*)` and denies the recursive forms. The allow-list is not widened for `pr-review`.
+- **Why:** A GitHub App installation token lives an hour. moho's `pr-review.yml` created it before the checks wait, so reviews that ended past 60 minutes could not submit and nothing recorded the review (S61). A deterministic step with a fresh token removes the failure instead of asking the model to judge it. The model used `>` for the facts file in every run the lane counted and the allow-list denied it each time, two turns lost per run (S61); a script option removes the instruction that caused it. A denied recursive `rm` is already answered by `bash-guard` (D0059), so cleanup of the scratch files that never needed `rm` is dropped, not granted.
+- **Evidence:** `tests/pr-post.test.sh` (posts as written, labels on `Route: human`, stale head, refused event, not a review); `tests/pr-facts.test.sh` (`--out`).
+- **Sources:** S61; D0017; D0059.
+- **Reopen when:** a workflow run shows the file written and `pr-post` failing for a reason other than the head moving or a refused event, or a review still ends without a file.
+- **Port:** the .NET fork copies `pr-post` (Azure DevOps has no `gh`; its post step is the `set-vote` and thread calls from *Submit review*), the `--out` option, and the `operations.md` line. Pipeline tokens there have their own lifetime; check it before assuming the same failure.

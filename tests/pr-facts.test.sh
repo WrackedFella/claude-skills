@@ -229,6 +229,14 @@ use_gh_stub
 run "$SCRIPTS/pr-facts" 9
 assert_json '.signoff_triggers | map(test("over 3000 excluding")) ' '[true]'
 
+t "--out writes the JSON to the file and prints one summary line"
+use_gh_stub
+facts_file=$(mktemp)
+run "$SCRIPTS/pr-facts" 9 --out "$facts_file"
+assert_rc 0
+assert_contains "pr-facts: wrote $facts_file (tier light, stop none)"
+[[ $(jq -r .tier "$facts_file") == light ]] || _fail "file lacks the facts: $(cat "$facts_file")"
+
 t "security_hits list config, auth names, Security paths and risky added lines"
 setup
 printf -- '- **Security paths:** `app/admin/**`\n' >>CLAUDE.md
