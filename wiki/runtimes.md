@@ -59,6 +59,7 @@ A runner (for example `claude-code-action`) reacts to a label and invokes a skil
   makes the runner start the same skill again; other comments do not. Intake removes the label, reads the answers (every comment since the pause, the Resume comment included) and continues from the pushed
   branch or published cards. PR-side runs (`respond`, `pr-review`) reply on the PR, and an `@claude`
   comment resumes them. The runner must start on issue comments whose body starts with `Resume` for this to work.
+- **Long reviews.** App installation tokens last an hour. Run `pr-review` with `--out <file> --write-only`, then post with `scripts/pr-post <pr> <file>` in a step whose token was created just before it; `pr-post` skips a head that moved and labels `needs-human` for `Route: human`.
 - Workflow file edits need a human merge.
 - Under `Card review: required`, a human applies `agent-ready` to each card; under
   `not required`, the Tech Lead, `refine` and `publish` apply it to cards that pass the promotion checks and the runner

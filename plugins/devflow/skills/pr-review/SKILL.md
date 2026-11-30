@@ -2,7 +2,7 @@
 name: pr-review
 description: Adversarial review of an open pull request against its work item - deterministic facts, blind finders (defect-finder, design-critic) and a refuter, then one review with Verdict approve or reject, Route fix or human, and Sign-off agent or human. Requests changes on reject; approves only when the project enables it. Never merges.
 disable-model-invocation: true
-argument-hint: "[pr-number] | --dry-run <base-sha>..<head-sha> <issue> [out-file]"
+argument-hint: "[pr-number] [--out <review-file>] [--write-only] | --dry-run <base-sha>..<head-sha> <issue> [out-file]"
 ---
 
 Review one pull request and give a verdict that the fix loop, a person, or later an
@@ -16,12 +16,17 @@ Arguments: `$ARGUMENTS`. A PR number, or none for the current branch's PR, or
 issue, posts nothing, files nothing, and writes the review to `out-file` (default
 `pr-review-<short head>.md` in the system temp directory).
 
+`--out <file>` names the file that holds the review before it is submitted (§6); default
+`pr-review-<pr>-<short head>.json` in the system temp directory. `--write-only` stops after
+writing it: the caller's workflow posts it with `${CLAUDE_PLUGIN_ROOT}/scripts/pr-post`.
+
 A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* section.
 
 ## 1 Facts
 
-1. Run `${CLAUDE_PLUGIN_ROOT}/scripts/pr-facts <pr>` (dry run: `--range <base>..<head>
-   --issue <n>`) and keep its JSON. It reads the PR, CI on the head SHA, merge state,
+1. Run `${CLAUDE_PLUGIN_ROOT}/scripts/pr-facts <pr> --out <facts-file>` (dry run:
+   `--range <base>..<head> --issue <n> --out <facts-file>`) in the system temp
+   directory, then Read the file. Never redirect with `>`; a headless run denies it. It reads the PR, CI on the head SHA, merge state,
    the linked issue, the diff, the project's domain-logic paths and `Human-only paths`
    from the base branch's `CLAUDE.md`, picks the tier and lists the path- and
    forge-based Sign-off triggers, including a work item with `Visual:` criteria.
@@ -132,7 +137,7 @@ Write the findings file from the refuter's confirmed findings (nothing else):
 "c2"}]}`. `carried` and `declined` come from §2; `rounds_survived` counts the earlier reviews that listed the blocker while it stayed unfixed; `fix: needs-decision` applies when a
 finding's fix would follow a work-item instruction that a written rule contradicts (the
 work item is not ground truth), when it is a blocker on a declared deviation, or when its
-prescribed fix failed the refuter's `fix` mode (§4). Save the facts JSON (§1) to a file, then run, as one
+prescribed fix failed the refuter's `fix` mode (§4). The facts file (§1) is the `--facts` input. Run, as one
 Bash call:
 
 ```
@@ -196,7 +201,11 @@ comment with the same text.
 Dry run: write the body to the out-file and stop.
 
 Otherwise re-read the head SHA (*Read PR review context*); if it moved, discard and
-start over. Then run *Submit review* with `commit_id` = the reviewed SHA:
+start over. Then write the whole review with the Write tool to the `--out` file, as the
+*Submit review* payload (`event`, `body`, `comments[]`, `commit_id` = the reviewed SHA),
+before any call that posts it. With `--write-only`, skip the submit below, do the other
+after-steps, and report the file's path as the review; the workflow posts it and labels
+`needs-human`. Otherwise run *Submit review* with that file as its `--input`:
 
 | Outcome | Event | Then |
 |---|---|---|
@@ -212,6 +221,11 @@ on push (*Submit review*'s check). Any of these failing turns the approval into 
 comment that says which. The forge refuses request-changes on one's own PR too: then
 comment, with the verdict lines unchanged.
 
+If submitting fails (an expired token, a refused event), do not retry with a rebuilt
+payload: report `Submit failed: <the command's error>` and the file's path as the first
+lines of the report, and stop. The file is the review; a caller posts it with
+`${CLAUDE_PLUGIN_ROOT}/scripts/pr-post <pr> <file>`.
+
 After submitting:
 
 - **Resolve** (*Resolve review thread*) each of your own inline threads whose blocker
@@ -226,4 +240,4 @@ After submitting:
   header.
 - Remove the review worktree.
 
-Report: the three verdict lines, head SHA, tier, round, and the counts.
+Report: the three verdict lines, head SHA, tier, round, the counts, and the review file's path.
