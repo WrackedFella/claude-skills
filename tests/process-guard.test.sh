@@ -49,6 +49,23 @@ t "wmic and CIM terminations are denied"
 guard 'wmic process where name="node.exe" delete'; denied
 guard 'Get-CimInstance Win32_Process | Invoke-CimMethod -MethodName Terminate' PowerShell; denied
 
+t "a PID read back from the command's own PID file or job list passes"
+guard 'kill $(cat server.pid)'; passes
+guard 'kill "$(cat server.pid)"'; passes
+guard 'kill $(jobs -p)'; passes
+
+t "a kill by port is denied"
+guard 'kill $(lsof -t -i:8080)'; denied
+guard 'fuser -k 8080/tcp'; denied
+guard 'npx kill-port 3000'; denied
+guard 'kill -9 $(pgrep -f eval | head -1)'; denied
+
+t "a kill mentioned in quoted text or a heredoc body passes"
+guard 'git commit -m "guard; kill 4242 no longer allowed"'; passes
+guard 'echo "use kill %1 && never pkill"'; passes
+guard $'git commit -F - <<EOF\nfeat: x\n\npkill -f python is now denied\nEOF'; passes
+guard $'cat <<\'EOF\' >notes\nkill 42\nEOF\npkill node'; denied
+
 t "commands that only mention processes pass"
 guard 'ps aux'; passes
 guard 'git commit -m "kill the flaky test"'; passes
