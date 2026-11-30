@@ -71,7 +71,7 @@ Ask in this order, one question per message, skipping any setting the existing
    path; or name an existing file.
 7. **Standards:** `engineering-standards`, plus `rust-standards` and `dotnet-standards`
    for the stacks found, plus `azure-standards` when `*.bicep` or `host.json` exists.
-8. **Review points:** `Card review`, `Estimate review` and `Domain-test review`, each
+8. **Review points:** `Card review` and `Domain-test review`, each
    `required`. Say why: start strict and relax one only after runs show it is safe.
 9. **Human-only paths:** propose the list in step 5 for the files that exist or will be
    written.

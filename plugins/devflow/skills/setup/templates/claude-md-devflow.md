@@ -15,7 +15,7 @@ Settings read by the devflow plugin ([project contract](https://github.com/Wrack
 - **Planning index and standards:** {{planning_standards}}
 - **Docs directory:** `{{docs_directory}}`
 - **Standards:** `{{standards}}`
-- **Human review points:** `Card review: {{card_review}}`, `Estimate review: {{estimate_review}}`, `Domain-test review: {{domain_test_review}}`.
+- **Human review points:** `Card review: {{card_review}}`, `Domain-test review: {{domain_test_review}}`.
 
 Permission rules in `.claude/settings.json` are defense in depth, not the control. They match by prefix, so a deny on a destructive command is bypassable (`rm -r -f` for `rm -rf`) and an allow on `git diff *` also allows `git diff --output=<file>`. A `Read` deny blocks the Read tool, not `cat` in a shell. The real enforcement is `.github/CODEOWNERS` with code-owner review required on the base branch, and keeping secrets out of the working tree.
 
