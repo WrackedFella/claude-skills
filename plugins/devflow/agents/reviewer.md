@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Independent fresh-context review of a diff against its work item. Use before opening a PR, after implementation and quality passes are done.
-tools: Read, Grep, Glob, Bash, mcp__gitnexus__impact, mcp__gitnexus__context, mcp__gitnexus__detect_changes
+tools: Read, Grep, Glob, Bash
 skills: engineering-standards
 model: opus
 maxTurns: 40
@@ -25,9 +25,8 @@ which is the accepted spec; a local card file is only a working copy. Report ONL
   describes code this diff changed but no longer matches it, or a new structure,
   pattern or convention with no docs where the project's wiki would put it.
 
-When the `mcp__gitnexus__*` tools are available, use `impact` and `context` to check
-that callers of changed symbols are covered, and `detect_changes` to compare the diff
-against what the work item expects to change.
+Check that callers of changed symbols are covered by finding them with Grep, and compare
+the diff against what the work item expects to change.
 
 No style preferences, no praise. Cite `file:line` for each finding with a one-line
 failure scenario. If nothing material remains, say exactly that.

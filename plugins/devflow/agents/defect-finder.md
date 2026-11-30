@@ -1,7 +1,7 @@
 ---
 name: defect-finder
 description: Adversarial PR-review finder that tries to break a change and reports only defects it has demonstrated by running a test or command. Use from pr-review on full-tier reviews, with SHAs and an issue number, never a PR.
-tools: Read, Grep, Glob, Edit, Write, Bash, mcp__gitnexus__impact, mcp__gitnexus__context
+tools: Read, Grep, Glob, Edit, Write, Bash
 skills: engineering-standards
 model: opus
 maxTurns: 60

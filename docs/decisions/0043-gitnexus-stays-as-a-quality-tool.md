@@ -1,6 +1,6 @@
 # D0043 GitNexus stays as an impact-analysis tool, not a context-saving one
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Superseded by D0060, 2026-11-30.
 - **Decision:** moho keeps GitNexus for `impact` before edits and `detect_changes` before commits (quality checks). It is not counted as a cost lever. The D0040 meter records `mcp__gitnexus__*` call counts and result bytes per agent, which decides whether it earns its context.
 - **Why:**
   - **No evidence either way.** `RUN-RECORD` carries no tool names, the execution log is never uploaded, and the Actions job log shows no GitNexus line; whether orchestrate runs call it is unknown.

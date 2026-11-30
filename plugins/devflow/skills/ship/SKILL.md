@@ -10,8 +10,8 @@ Ship the work on the current branch. With `--checkpoint`, produce only the summa
 1. If the project names an environment setup command, `CLAUDE_CODE_REMOTE` is `true` and
    `GITHUB_ACTIONS` is not, run it before the gate; otherwise skip it. Run the project's gate command
    from its `CLAUDE.md`. If it fails, stop and fix or report; never ship red.
-2. If the project defines a pre-commit change check (for example GitNexus
-   `detect_changes`), run it. Report a high risk rating with its reason; escalate only
+2. If the project defines a pre-commit change check (for example a script that lists
+   the changed public symbols), run it. Report a high risk rating with its reason; escalate only
    if signatures, public APIs or behavior changed unexpectedly.
 3. Commit with a Conventional Commit message (`type(scope): summary`, body explains
    why). Never commit on the base branch or `main`; create a branch first.

@@ -1,0 +1,17 @@
+# D0060 GitNexus is removed from devflow and moho; nothing replaces it
+
+- **Status:** Proposed, 2026-11-30. Supersedes D0043; closes the licence flag in D0042.
+- **Decision:**
+  - devflow drops `mcp__gitnexus__*` from the `builder`, `implementer`, `reviewer`, `defect-finder` and `design-critic` tool lists and from their prose. Callers are found with Grep; the gate (compiler, clippy, tests, mutants) catches what a missed caller breaks.
+  - The project-contract "pre-commit change check" stays an optional, project-defined command with no GitNexus example.
+  - moho removes the GitNexus section of `CLAUDE.md`, `.mcp.json`, `scripts/gitnexus-mcp.sh`, `package.json`/`package-lock.json`, `AGENTS.md`, `.claude/skills/gitnexus/`, the settings allow-list and `enabledMcpjsonServers` entries, the `cloud-tools.sh` node step and the `.gitnexus` deny entry.
+  - No replacement is adopted. The LSP tool is not a substitute in devflow's runtime (below); Graphify is a different kind of tool.
+- **Why:**
+  - **Licence.** GitNexus `LICENSE` is PolyForm Noncommercial 1.0.0 and its README offers commercial use only by separate licence (S58). The proprietary .NET fork cannot use it; a shared plugin that lists its tools in agent frontmatter would carry it into that fork. (The licence was already flagged in D0042 on 2026-11-27; it did not change this week.)
+  - **Value was never shown.** D0043 kept it on the argument that `impact` and `detect_changes` are quality checks, and recorded "no evidence either way": run records carry no tool names and the job log shows no GitNexus call. The earlier finding is therefore "unmeasured", not "low". Its own reopen condition ("never called across ten runs") has no data to fire on. Against that: it costs an npm install, a ~20 s background index, an MCP timeout override and a documented first-call miss on fresh clones, and its `impact` is advisory while the Rust gate is not. Per "prefer the simplest mechanism", an unmeasured, licence-encumbered, start-up-costly check goes.
+  - **Native tooling.** Claude Code has an `LSP` tool (definitions, references, implementations, call hierarchy, post-edit diagnostics) backed by official `rust-analyzer-lsp` and `csharp-lsp` plugins, but plugin language servers do not start in cloud sessions, which is where moho's Actions and thread runs happen (S59). It helps local terminal sessions only, so it is a per-developer option, not devflow infrastructure. Grep/Glob and the Explore subagent cover callers in the headless runs.
+  - **Graphify.** `graphify` (PyPI `graphifyy`, repository Graphify-Labs/graphify; PyPI metadata Apache-2.0) builds a multimodal knowledge graph of a folder into `graphify-out/` and is installed as a Claude Code skill with a hook before Glob/Grep. It targets orientation and documents, sends non-code files to the Claude API, and has no blast-radius or change-detection tool, so it does not do GitNexus's job. It adds a Python dependency and a pre-search hook, the same class of cost D0042 declined for other code-index tools (S60).
+- **Evidence:** S58, S59, S60; moho `dev` and claude-skills `main` touchpoints listed by grep on 2026-11-30; D0042, D0043.
+- **Sources:** S58, S59, S60.
+- **Reopen when:** a measured run shows missed callers that Grep and the gate did not catch (then try the `LSP` tool for local sessions first).
+- **Port:** the .NET fork pulls the agent frontmatter and prose changes as they are; it adds no code-graph MCP. If it wants navigation, the official `csharp-lsp` plugin works in terminal sessions only.
