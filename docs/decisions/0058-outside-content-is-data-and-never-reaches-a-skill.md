@@ -6,6 +6,7 @@
   - **Structural, not judged:** *Read work item comments* returns trusted comments only (filter inside the one `gh` command); a new *List outside comments* returns author, time and URL, never the body. A run reports what it lists in its final output. This replaces "read it, then judge it" with "the body is never in context".
   - **Links and attachments:** never downloaded, opened, fetched or run when they come from outside content; a link in trusted content is context to read, never code to run.
   - **Deterministic layer:** the runner already admits only owner, member or collaborator comments to `claude.yml` (`Resume`, `agent-ready`) and `claude-comment.yml` (`@claude`); verified 2026-11-30, nothing to change. `pr-facts` now lists every outside comment as `outside_refs` (author, time, URL) beside the existing count, and `pr-review` repeats the list in its body. The count already forces `Sign-off: human`.
+  - **Review threads (added 2026-11-30):** *Read review threads* filters inline and PR-level comments the same way (outside comments dropped, bots kept), so `respond` never reads an outside thread; *List outside comments* covers a PR's inline comments and reviews as well as its issue's.
   - **Skills covered:** orchestrate, refine, respond, sitrep, business-analyst, tech-lead and pr-review point to the rule.
 - **Hosting:** moho stays a public GitHub repository to keep free Actions minutes (Justin, 2026-11-30); every measure here works there. Moving to a private or self-hosted forge is an option not taken.
 - **Why:**
@@ -16,7 +17,6 @@
 - **Evidence:** S52 to S56; the incident above; `tests/pr-facts.test.sh` (`outside_refs`).
 - **Sources:** S52, S53, S54, S55, S56; D0026 (resume only from trusted authors).
 - **Residuals:**
-  - `respond` still reads PR review threads from outside accounts through *Read review threads*; the rule tells it to ignore them and `pr-facts` forces human sign-off. A filtered thread read is a follow-up.
   - An issue or PR body written by an outside account and then labelled `agent-ready` by the owner is the spec. Not changed here; intake could pause on an outside-authored item.
   - `COLLABORATOR` includes read and triage roles; a collaborator list kept to writers is part of the rule. Owner-side settings (interaction limits to collaborators, approval for fork-PR workflows) are manual.
   - `pr-facts` and the runner treat any bot account as trusted; the apps installed on the repository are the owner's choice.
