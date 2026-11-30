@@ -64,8 +64,11 @@ identity) is carried forward and forces `Route: human`.
 
 | Tier (from facts) | Finders | Refuter checks |
 |---|---|---|
-| `light` | `devflow:design-critic`, plus `devflow:security-critic` when the facts list `security_hits` | blockers and questions |
-| `full` | `devflow:defect-finder`, `devflow:design-critic` and `devflow:security-critic` | every finding and question |
+| `light` | `devflow:design-critic` | blockers and questions |
+| `full` | `devflow:defect-finder` and `devflow:design-critic` | every finding and question |
+
+On either tier, add `devflow:security-critic` when the facts list `security_hits`. A
+project that wants it on every review sets `Security paths` to `**`.
 
 Launch the tier's finders in one message so they run in parallel where the runtime
 allows (foreground; a runtime that serializes them still completes). Every agent runs on

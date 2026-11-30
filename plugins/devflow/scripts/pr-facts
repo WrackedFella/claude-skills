@@ -23,8 +23,8 @@
 #         container, infrastructure and environment configuration, authentication and secrets
 #         code by name, the base CLAUDE.md's `Security paths`, and files whose added lines
 #         carry a risky construct (raw SQL, an injection sink, `unsafe`, an inline credential,
-#         certificate validation off). pr-review runs the security critic on the full tier,
-#         and on the light tier when this is not empty. Test files count only by their lines.
+#         certificate validation off). pr-review runs the security critic, on either tier,
+#         only when this is not empty. Test files count only by their lines.
 #   tier: "full" when the gate class is domain or unknown, a changed file is under the
 #         project's domain-logic paths, or the PR carries the label review:full; else "light".
 #   stop: null, or {verdict, route, reason}; the review ends with it before any model runs.

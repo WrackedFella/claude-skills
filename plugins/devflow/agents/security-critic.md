@@ -1,6 +1,6 @@
 ---
 name: security-critic
-description: Adversarial PR-review finder for security - vulnerabilities, secrets, broken access control and deployment attack surface - citing a checklist row and the exploit path for every finding. Use from pr-review on the full tier, and on the light tier when pr-facts lists security hits, with SHAs and an issue number, never a PR.
+description: Adversarial PR-review finder for security - vulnerabilities, secrets, broken access control and deployment attack surface - citing a checklist row and the exploit path for every finding. Use from pr-review on either tier when pr-facts lists security hits, with SHAs and an issue number, never a PR.
 tools: Read, Grep, Glob, Bash
 skills: engineering-standards
 model: opus
