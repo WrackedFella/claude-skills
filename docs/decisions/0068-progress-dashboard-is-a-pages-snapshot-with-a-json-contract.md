@@ -1,6 +1,6 @@
 # D0068 Work progress is a scheduled JSON snapshot with a Pages view; it replaces D0067's views-first plan
 
-- **Status:** Proposed, 2026-11-30. Supersedes D0067 (proposed in #164, not merged) for the progress dashboard.
+- **Status:** Proposed, 2026-11-30. Supersedes D0067 for the progress dashboard.
 - **Decision:**
   - A scheduled Action (every 30 minutes, plus manual dispatch) builds `progress.json` (schema 1) from issues, labels, PRs, reviews, check runs and `Claude` workflow runs. The JSON is the product; the page is a view of it.
   - State is derived from labels, PRs and runs only (`needs-human`, `agent-paused`, a live `Claude #<n>` run, an open PR that closes the item, `agent-queued`, `agent-ready`, closed within 7 days). Board Status is not read: the Actions token cannot reach a user Project, and a PAT in a scheduled workflow is not worth the exposure (Justin chose this 2026-11-30).
