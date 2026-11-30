@@ -72,5 +72,5 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
 | [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Proposed | 2026-11-30 |
 | [D0061](0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) | pr-review writes its review to a file first; the workflow can post it with a fresh token | Accepted | 2026-11-30 |
-| [D0062](0062-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Proposed | 2026-11-30 |
-| [D0063](0063-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Proposed | 2026-11-30 |
+| [D0066](0066-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Proposed | 2026-11-30 |
+| [D0067](0067-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Proposed | 2026-11-30 |
