@@ -177,6 +177,7 @@ Questions         numbered, each with a proposed default
 Deviations        one line per declared deviation: Xn (a blocker on it, routed human), accepted or disputed, and why
 Follow-ups        filed (issue links) and not filed
 Sign-off triggers each one hit
+Outside comments  the facts' `outside_refs`: author, time and URL in backticks, one line each; bodies are never read
 Dropped           one line per refuted finding, and why
 Not reviewed      what this run could not see or run
 Counts            candidates, dropped, blockers, follow-ups, agent calls, design-critic model

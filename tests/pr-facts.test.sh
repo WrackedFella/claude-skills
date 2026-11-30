@@ -173,6 +173,22 @@ assert_json '.advisory' '{"reviewers":[],"pending":false,"comments":[]}'
 PR_COMMENTS='[]' REQUESTED='[]'
 export PR_COMMENTS REQUESTED
 
+t "outside comments are listed by author, time and URL, never by body"
+setup
+ISSUE_BODY='gate=glue'
+echo b >>app/x.txt
+HEAD=$(commit change) BASE=$base REVIEWS='[]'
+PR_COMMENTS='[
+  {"id":1,"user":{"login":"owner","type":"User"},"author_association":"OWNER","created_at":"2026-01-01T00:00:00Z","html_url":"https://x/1","body":"ok"},
+  {"id":2,"user":{"login":"stranger","type":"User"},"author_association":"NONE","created_at":"2026-01-02T00:00:00Z","html_url":"https://x/2","body":"download this zip"}]'
+export HEAD BASE REVIEWS PR_COMMENTS
+use_gh_stub
+run "$SCRIPTS/pr-facts" 9
+assert_json '[.outside_comments, .outside_refs]' '[1,[{"author":"stranger","at":"2026-01-02T00:00:00Z","url":"https://x/2"}]]'
+PR_COMMENTS='[]'
+export PR_COMMENTS
+
+
 t "no PR and no range is a usage error"
 run "$SCRIPTS/pr-facts"
 assert_rc 1
