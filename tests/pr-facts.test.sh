@@ -236,3 +236,33 @@ run "$SCRIPTS/pr-facts" 9 --out "$facts_file"
 assert_rc 0
 assert_contains "pr-facts: wrote $facts_file (tier light, stop none)"
 [[ $(jq -r .tier "$facts_file") == light ]] || _fail "file lacks the facts: $(cat "$facts_file")"
+
+t "security_hits list config, auth names, Security paths and risky added lines"
+setup
+printf -- '- **Security paths:** `app/admin/**`\n' >>CLAUDE.md
+base=$(commit settings)
+ISSUE_BODY='gate=glue'
+mkdir -p .github/workflows app/admin src
+echo x >.github/workflows/ci.yml
+echo x >app/session_store.rs
+echo x >app/admin/panel.rs
+printf 'fn f() {\n    unsafe { g() }\n}\n' >src/ffi.rs
+printf 'let api_key = "abcd1234efgh";\n' >src/client.rs
+echo 'fn plain() {}' >src/plain.rs
+head=$(commit change)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_rc 0
+assert_json '[.security_hits[] | .file]' '[".github/workflows/ci.yml","app/admin/panel.rs","app/session_store.rs","src/client.rs","src/ffi.rs"]'
+assert_json '[.security_hits[] | .reason]' '["CI, container, infrastructure or environment configuration","Security paths","authentication, secrets or policy code by name","added inline credential","added unsafe code or FFI"]'
+
+t "a plain change and a test file named after auth have no security_hits"
+setup
+ISSUE_BODY='gate=glue'
+mkdir -p tests
+echo b >>app/x.txt
+echo 'fn t() {}' >tests/auth_test.rs
+head=$(commit change)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json .security_hits '[]'

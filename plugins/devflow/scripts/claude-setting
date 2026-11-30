@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# claude-setting: reads a devflow setting from a project's CLAUDE.md.
+#
+#   claude-setting value <name> [<claude-md>]   the setting's first backticked value
+#   claude-setting globs <name> [<claude-md>]   every backticked value, one per line
+#
+# A setting is the first line that names it: the backticked items after its colon, or in
+# the nested list under it (the format pr-facts reads). `none` and `n/a` count as unset.
+# <claude-md> defaults to CLAUDE.md in the current directory.
+#
+# Exit codes: 0 printed, 1 setting not found or unset, 2 usage error or unreadable file.
+set -euo pipefail
+
+usage() { sed -n '2,11p' "$0" >&2; exit 2; }
+[[ $# -ge 2 && $# -le 3 ]] || usage
+mode=$1 name=$2 file=${3:-CLAUDE.md}
+[[ $mode == value || $mode == globs ]] || usage
+[[ -r $file ]] || { echo "claude-setting: cannot read $file" >&2; exit 2; }
+
+values=$(awk -v name="$name" '
+  function emit(s) { while (match(s, /`[^`]+`/)) { print substr(s, RSTART + 1, RLENGTH - 2); s = substr(s, RSTART + RLENGTH) } }
+  { sub(/\r$/, "") }
+  !found && index($0, name) { found = 1
+    rest = substr($0, index($0, name) + length(name)); c = index(rest, ":")
+    if (c) emit(substr(rest, c + 1))
+    next }
+  found && /^[[:space:]]+- / { emit($0); next }
+  found && /^[[:space:]]+[^[:space:]]/ { next }
+  found { exit }' "$file" | grep -viE '^[[:space:]]*(none|n/a)[[:space:]]*$' || true)
+
+[[ -n $values ]] || exit 1
+if [[ $mode == value ]]; then head -n 1 <<<"$values"; else printf '%s\n' "$values"; fi

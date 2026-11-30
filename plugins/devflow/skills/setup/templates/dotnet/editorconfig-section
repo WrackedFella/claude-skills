@@ -1,0 +1,6 @@
+
+# devflow warning baseline: warnings the build reported when /devflow:setup ran ({{date}}).
+# It only shrinks: fix a warning, then delete its line; never add one. This is the one
+# solution-wide severity exception dotnet-standards allows. A human-only path.
+[*.cs]
+{{baseline_lines}}

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# gate-hook: Stop hook that blocks finishing while changed source fails the project's gate.
+#
+# Inert unless the project's CLAUDE.md sets `Stop gate:` to `on`. Then, when a source file
+# differs from HEAD or is untracked, it runs the `Gate command:` from the same CLAUDE.md
+# and exits 2 with the tail of the output when the gate fails, which hands it to the
+# model. A second stop after a block (`stop_hook_active`) is always let through, so a
+# broken gate cannot trap the session. The command is read at run time, so CLAUDE.md is
+# its only copy. Source means Rust, .NET and TypeScript files and their build manifests.
+#
+# Exit codes: 0 allow, 1 not run (a message for the user; the stop goes ahead), 2 block.
+set -uo pipefail
+
+input=$(cat)
+[[ $(jq -r '.stop_hook_active // false' <<<"$input" 2>/dev/null) == true ]] && exit 0
+
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+[[ -f CLAUDE.md ]] && grep -q 'Stop gate' CLAUDE.md || exit 0
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+setting() { "$here/claude-setting" value "$1" CLAUDE.md; }
+
+enabled=$(setting "Stop gate")
+case $? in
+  0) [[ $enabled == on ]] || exit 0 ;;
+  1) exit 0 ;;
+  *) echo "devflow gate: could not read CLAUDE.md settings; gate not run" >&2; exit 1 ;;
+esac
+
+sources=('*.rs' 'Cargo.toml' '*/Cargo.toml' 'Cargo.lock' 'build.rs'
+  '*.cs' '*.fs' '*.csproj' '*.fsproj' '*.props' '*.targets' '*.sln' '*.slnx' '.editorconfig' 'nuget.config'
+  'packages.lock.json' '*.ts' '*.tsx' '*.mts' '*.cts' 'package.json' 'package-lock.json'
+  'tsconfig*.json' 'eslint.config.*')
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+if git rev-parse --verify -q HEAD >/dev/null; then
+  changed=$(git diff --name-only HEAD -- "${sources[@]}")
+else
+  changed=$(git diff --cached --name-only -- "${sources[@]}")
+fi
+untracked=$(git ls-files --others --exclude-standard -- "${sources[@]}")
+[[ -z $changed && -z $untracked ]] && exit 0
+
+gate=$(setting "Gate command") || {
+  echo "devflow gate: Stop gate is on but CLAUDE.md has no Gate command; gate not run" >&2
+  exit 1
+}
+
+if ! output=$(bash -c "$gate" 2>&1); then
+  echo "The gate failed on uncommitted changes; fix it before finishing. Gate: $gate" >&2
+  tail -n 40 <<<"$output" >&2
+  exit 2
+fi
+exit 0

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# comment-refs: fails when comment lines added since the merge base reference ephemeral
+# artifacts: issue or PR numbers, work-item and planning IDs. That context belongs in the
+# commit message and the PR, where it stays accurate.
+#
+#   comment-refs [--base <ref>]
+#
+# --base defaults to `origin/<Base branch>` from CLAUDE.md (the branch itself when there is
+# no `origin/` copy), else `origin/main`. Reads `git diff -U0 <merge base>` over C-family
+# sources (*.rs, *.cs, *.fs, *.ts, *.tsx, *.js, *.jsx, *.mjs, *.go, *.java, *.kt, *.swift,
+# *.c, *.cc, *.cpp, *.h, *.hpp), plus untracked files of those types, so uncommitted work
+# counts. A comment line is an added line whose text starts with `//`, `/*` or `*` (doc
+# comments included). It fails on:
+#   - issue or PR numbers: `#123` (not `&#123;` or `##`), `GH-123`, `AB#123`,
+#     `PR #12`, `PR 12`, `issue 12`, `pull request 12`
+#   - planning IDs: `ENG-F2-03`, `ENG-F2`, `F2-03`
+# A link to another project's issue tracker is a reference and passes (comment-audit keeps
+# canonical links). Each hit is printed as `<file>:<line>: <comment>`.
+#
+# Exit codes: 0 clean, 1 a comment references one, 2 usage or git error.
+set -euo pipefail
+
+base=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --base) base=${2:?}; shift 2 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) echo "comment-refs: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+
+if [[ -z $base ]]; then
+  branch=""
+  # shellcheck disable=SC2016 # the backticks are literal Markdown
+  [[ -r CLAUDE.md ]] && branch=$(grep -m1 -oE 'Base branch[^`]*`[^`]+`' CLAUDE.md | sed -E 's/.*`([^`]+)`$/\1/' || true)
+  if [[ -z $branch ]]; then base=origin/main
+  elif git rev-parse --verify --quiet "origin/$branch" >/dev/null; then base=origin/$branch
+  else base=$branch; fi
+fi
+
+merge_base=$(git merge-base "$base" HEAD 2>/dev/null) || {
+  echo "comment-refs: no merge base with '$base'; fetch it (CI needs the base branch with full history)" >&2
+  exit 2
+}
+
+exts=('*.rs' '*.cs' '*.fs' '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.go' '*.java' '*.kt' '*.swift'
+  '*.c' '*.cc' '*.cpp' '*.h' '*.hpp')
+diff=$(git diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$merge_base" -- "${exts[@]}") || {
+  echo "comment-refs: git diff failed" >&2
+  exit 2
+}
+# New files not yet added are part of the work too.
+while IFS= read -r f; do
+  [[ -n $f ]] || continue
+  diff+=$'\n'$(git diff -U0 --no-color --no-ext-diff --no-index -- /dev/null "$f" | sed -E "s#^\+\+\+ .*#+++ b/$f#" || true)
+done < <(git ls-files --others --exclude-standard -- "${exts[@]}")
+
+refs='(^|[^[:alnum:]_&#])#[0-9]+([^[:alnum:]_]|$)|(^|[^[:alnum:]_])(GH-[0-9]+|AB#[0-9]+)([^[:alnum:]_]|$)'
+refs+='|(^|[^[:alnum:]_])(PR|[Ii]ssue|[Pp]ull [Rr]equest) ?#?[0-9]+([^[:alnum:]_]|$)'
+refs+='|(^|[^[:alnum:]_])([A-Z][A-Z0-9]{1,9}-)?F[0-9]+-[0-9]{2}([^[:alnum:]_]|$)|(^|[^[:alnum:]_])[A-Z][A-Z0-9]{1,9}-F[0-9]+([^[:alnum:]_]|$)'
+
+hits=$(awk '
+  /^\+\+\+ / { file = ($0 == "+++ /dev/null") ? "" : substr($0, 7); next }
+  /^@@/ { split($3, a, /[,+]/); line = a[2]; next }
+  /^\+/ { if (file != "") print file ":" line ": " substr($0, 2); line++ }' <<<"$diff" \
+  | grep -E '^[^:]+:[0-9]+: [[:space:]]*(//|/\*|\*)' \
+  | grep -E -- "$refs" || true)
+
+[[ -z $hits ]] && exit 0
+echo "comment-refs: comments reference issues, PRs or planning IDs; move that context to the commit message or the PR:" >&2
+printf '%s\n' "$hits"
+exit 1

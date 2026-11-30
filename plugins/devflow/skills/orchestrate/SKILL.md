@@ -310,6 +310,12 @@ Fix material findings through the builder (`Mode: challenge` for a behavior find
 
 ## 12. Ship
 
+Run `${CLAUDE_PLUGIN_ROOT}/scripts/path-check` from the repository root. It fails when a
+`Domain-logic paths`, `Human-only paths` or `Security paths` glob in `CLAUDE.md` matches no
+tracked file. When this diff caused it (it moved or renamed the files), update the glob
+in `CLAUDE.md` in this PR, which `pr-review` sends to a person for sign-off; otherwise
+list the stale globs in the PR's risk section.
+
 Update the card and, per the tech lead's Published issues rule, the issue body
 (anything the Verification section needs from a human, any recorded deviation) and
 any feature item table per the project's standards. Then `/devflow:ship`: the PR body

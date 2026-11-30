@@ -10,7 +10,7 @@
 # --facts      pr-facts output (head_sha, tier, signoff_triggers, prior_reviews, stop).
 # --findings   {"prior_blockers": <n>, "findings": [<finding>...]}; prior_blockers is the
 #              blocker count of the latest prior review (0 or absent in round 1).
-#              A finding: {"id":"X1", "class":"B1".."B6" or other, "kind":"blocker" |
+#              A finding: {"id":"X1", "class":"B1".."B7", "kind":"blocker" |
 #              "followup" | "question", "fix":"auto" | "needs-decision", "carried":bool,
 #              "rounds_survived":n,
 #              "declined":bool, "in_changed_lines":bool, "failing_test":bool, "c2":bool}.
@@ -32,10 +32,10 @@
 #             (§5 wins over §4 for them).
 #   Verdict   reject with at least one blocker, else approve.
 #   Route     approve: none. reject: human when a blocker is needs-decision, a carried
-#             blocker was declined, a blocker survived two rounds (rounds_survived >= 2),
+#             blocker was declined, a B7 blocker is carried, a blocker survived two rounds (rounds_survived >= 2),
 #             round >= 2 with blockers >= prior_blockers while one is carried, or round > max rounds; else fix.
-#   Sign-off  human on any facts trigger, a question, a C2 finding of any kind, a judgment
-#             flag; else agent.
+#   Sign-off  human on any facts trigger, a question, a C2 or B7 finding of any kind, a
+#             judgment flag; else agent.
 #   Round     1 + the prior reviews with Route: fix.
 #
 # Output: Verdict, Route, Sign-off, Round, Blockers, Follow-ups, Questions (IDs, "none"
@@ -65,8 +65,8 @@ jq -e . "$facts" >/dev/null 2>&1 || die "$facts is not JSON"
 jq -e '.findings | type == "array"' "$findings" >/dev/null 2>&1 || die "$findings needs a findings array"
 [[ $(jq -r '.stop // empty' "$facts") == "" ]] || die "facts.stop is set; the review ended before the verdict"
 
-jq -e '.findings | all(.kind | IN("blocker","followup","question")) and all(.class | IN("B1","B2","B3","B4","B5","B6")) and all((.fix // "auto") | IN("auto","needs-decision"))' "$findings" >/dev/null \
-  || die "$findings: kind must be blocker|followup|question, class B1..B6, fix auto|needs-decision"
+jq -e '.findings | all(.kind | IN("blocker","followup","question")) and all(.class | IN("B1","B2","B3","B4","B5","B6","B7")) and all((.fix // "auto") | IN("auto","needs-decision"))' "$findings" >/dev/null \
+  || die "$findings: kind must be blocker|followup|question, class B1..B7, fix auto|needs-decision"
 
 jq -rn \
   --slurpfile f "$facts" --slurpfile d "$findings" --argjson max "$max" \
@@ -91,6 +91,7 @@ jq -rn \
   | ([
       (if ($blockers | any(.fix == "needs-decision")) then "a blocker is needs-decision" else empty end),
       (if ($blockers | any(.declined | t)) then "a carried blocker was declined" else empty end),
+      (if ($blockers | any(.class == "B7" and (.carried | t))) then "a B7 blocker is carried from an earlier round" else empty end),
       (if ($blockers | any((.rounds_survived // 0) >= 2)) then "a blocker survived two rounds" else empty end),
       (if $round >= 2 and ($blockers | length) >= $prior and ($blockers | any(.carried | t)) then "no progress: \($blockers | length) blockers, \($prior) in the last review" else empty end),
       (if $round > $max then "round \($round) exceeds the cap of \($max)" else empty end)
@@ -100,6 +101,7 @@ jq -rn \
       ($facts.signoff_triggers[]? | "facts trigger: \(.)"),
       (if ($questions | length) > 0 then "a question stands" else empty end),
       (if ($fs | any(.c2 | t)) then "a C2 finding was confirmed" else empty end),
+      (if ($fs | any(.class == "B7")) then "a B7 security finding was confirmed" else empty end),
       (if $security then "security-relevant code" else empty end),
       (if $api then "public API or persisted format the spec does not name" else empty end),
       (if $toolchain then "a full-tier toolchain could not run" else empty end)

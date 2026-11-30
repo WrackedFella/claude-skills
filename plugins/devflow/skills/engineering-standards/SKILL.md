@@ -32,6 +32,20 @@ override them; it wins. A language skill adds only what is specific to that lang
   assets, and stream query results, exports and files of unbounded size.
 - **Keep I/O and platform types behind the infrastructure boundary.**
 
+## Processes on a shared machine
+
+- **Stop only processes you started**, by the handle or PID you kept when you started
+  them: the background task's own stop, or `kill "$pid"` with `pid=$!` captured at
+  launch (or a PID file the process you started wrote). Never pick processes by name, by
+  the port they hold, from a listing (`ps`, `pgrep`, `tasklist`, `Get-Process`) or by a
+  PID number read back from one: on a developer's machine or a
+  runner, the matching `node`, `python` or `cargo` process may be the harness running
+  you, an editor, or another session's build. The plugin's `process-guard` hook denies
+  such kills.
+- **A locked file or busy port is a finding, not a target.** Stop a build server with its
+  own shutdown command when the toolchain has one, and retry; otherwise report what holds
+  the file or port and stop.
+
 ## Validation and errors
 
 - **Validate at the boundary** (parsing, deserialization, config/asset load, incoming
