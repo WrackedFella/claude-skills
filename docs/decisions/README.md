@@ -62,7 +62,6 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0049](0049-no-progress-needs-a-carried-blocker.md) | "No progress" needs a carried blocker, not an equal blocker count | Accepted | 2026-11-28 |
 | [D0050](0050-eval-branches-are-swept-on-a-schedule.md) | Eval branches are swept on a schedule, not by hand | Proposed | 2026-11-29 |
 | [D0051](0051-a-run-ends-with-a-pr-or-a-pause.md) | A headless orchestrate run ends with an open PR or a pause | Accepted | 2026-11-29 |
-| [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Proposed | 2026-11-30 |
 | [D0052](0052-feature-branches-do-not-fix-merge-churn.md) | Per-feature integration branches are not the default; cut churn at the review and the start | Accepted | 2026-11-29 |
 | [D0053](0053-a-conflict-is-not-a-review-blocker.md) | A conflict is not a review blocker, and a merge of `dev` that adds nothing keeps its verdict | Accepted | 2026-11-29 |
 | [D0054](0054-footprint-aware-start.md) | The chain advancer does not start a card whose footprint overlaps an open PR | Accepted | 2026-11-29 |
@@ -71,3 +70,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0057](0057-chain-slots-count-active-items-and-start-by-priority.md) | The chain's run cap counts items that occupy a run, and free slots go to the highest priority | Accepted | 2026-11-30 |
 | [D0058](0058-outside-content-is-data-and-never-reaches-a-skill.md) | Outside comments never reach a skill; only owner, member and collaborator content is trusted | Accepted | 2026-11-30 |
 | [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
+| [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Proposed | 2026-11-30 |
