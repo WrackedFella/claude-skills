@@ -279,7 +279,7 @@ assert_json .decision '"block"'
 assert_contains "merge-base origin/dev HEAD"
 
 t "every stop of an orchestrate run pushes the work branch, and never the base branch"
-work="$dir/work"; git init -q --bare "$dir/remote.git"; git init -q -b feat/x "$repo"
+work="$dir/work"; git init -q --bare "$dir/remote.git"; git init -q -b feat/x "$work"
 git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
 git -C "$work" remote add origin "$dir/remote.git"
 export GITHUB_STEP_SUMMARY="$dir/summary.md"
