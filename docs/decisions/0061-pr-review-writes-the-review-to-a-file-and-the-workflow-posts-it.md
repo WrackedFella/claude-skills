@@ -1,4 +1,4 @@
-# D0060 pr-review writes its review to a file first, and the workflow can post it with a fresh token
+# D0061 pr-review writes its review to a file first, and the workflow can post it with a fresh token
 
 - **Status:** Accepted, 2026-11-30 (moho FPS lane's request). Amends D0017's posting path only; the verdict rules are unchanged.
 - **Decision:**
