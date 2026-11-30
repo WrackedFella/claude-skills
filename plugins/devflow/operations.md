@@ -84,6 +84,9 @@ person is attached. Skills that run headless follow these rules and put them in 
 brief:
 
 - Run every subagent in the foreground and wait for its report.
+- The environment is known: `GITHUB_ACTIONS=true`, `CLAUDE_CODE_REMOTE` is unset and `gh` is
+  authenticated through `GH_TOKEN`. Never probe them (`echo $VAR`, `env`, `gh auth status`); a
+  `bash-guard` hook denies the probe.
 - Issue one command per Bash call: no `&&`, `;`, pipes, `cd` or `$(...)`. The allow-list
   matches each command by prefix, so a compound is denied unless every part is allowed, and
   a denial costs a turn.

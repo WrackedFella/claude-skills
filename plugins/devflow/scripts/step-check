@@ -54,7 +54,10 @@
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
 # the `agent-paused` label, unless a PR that closes the item is already open (an earlier
 # run's). Every stop of an orchestrate run also pushes the work branch (never the base
-# branch), and each decision is noted in the job summary. GitHub only; best effort.
+# branch), and each decision is noted in the job summary and, when DEVFLOW_HOOK_LOG names a
+# file, appended to it for the workflow to print (the summary is lost past 1 MiB). The item
+# number comes from the transcript, else the event payload (GITHUB_EVENT_PATH). GitHub
+# only; best effort.
 set -euo pipefail
 
 usage() { echo "step-check: $*" >&2; exit 2; }
@@ -70,6 +73,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Evidence of what the hook saw: the job summary, and a file the workflow prints to the job
+# log. The summary alone is lost when the action's own report fills the 1 MiB limit.
+note() {
+  local line="- step-check: $*" log=${DEVFLOW_HOOK_LOG:-}
+  [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "$line" >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  [[ -z $log ]] || echo "$line" >>"$log" 2>/dev/null || true
+}
+
 if $hook; then
   input=$(cat)
   [[ ${GITHUB_ACTIONS:-} == true ]] || exit 0
@@ -78,7 +89,10 @@ if $hook; then
   cwd=$(jq -r '.cwd // empty' <<<"$input")
   [[ -z $claude_md ]] && claude_md=${CLAUDE_PROJECT_DIR:-${cwd:-.}}/CLAUDE.md
 fi
-[[ -n $transcript && -f $transcript ]] || usage "transcript not found: ${transcript:-none}"
+if [[ ! -f ${transcript:-} ]]; then
+  ! $hook || note "no transcript at '${transcript:-}'; nothing checked"
+  usage "transcript not found: ${transcript:-none}"
+fi
 [[ -z $claude_md ]] && claude_md=CLAUDE.md
 
 # Project settings the requirements depend on.
@@ -150,7 +164,7 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
      + (if $docs then [ "docs" ] else [] end)
      + [ "review", "ship" ]) as $required
   | {
-      orchestrate: $orchestrate, issue: ($user | capture("devflow:orchestrate[^0-9\\n]*(?<n>[0-9]+)").n // null), paused: $paused, gate_class: $gate, required: $required,
+      orchestrate: $orchestrate, issue: ($user | capture("(devflow:orchestrate[^0-9\\n]*|<command-args>\\s*|ARGUMENTS:\\s*)(?<n>[0-9]+)").n // null), paused: $paused, gate_class: $gate, required: $required,
       missing: (if $paused then [] else
         [ $required[] | select($done[.] | not)
           | select(. != "intake-agree" or $done.intake)
@@ -159,12 +173,15 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
     }' <<<"$messages")
 
 if $hook; then
-  [[ $(jq -r '.orchestrate' <<<"$report") == true ]] || exit 0
+  [[ $(jq -r '.orchestrate' <<<"$report") == true ]] || { note "not an orchestrate run, no action"; exit 0; }
   missing=$(jq -r '.missing | join(", ")' <<<"$report")
   work_dir=${cwd:-.}
-
-  # Evidence of what the hook saw, in the job summary (the action hides the run's output).
-  note() { [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- step-check: $*" >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true; }
+  # The transcript's slash-command format varies; the event payload always names the item.
+  issue=$(jq -r '.issue // empty' <<<"$report")
+  if [[ -z $issue && -f ${GITHUB_EVENT_PATH:-} ]]; then
+    issue=$(jq -r '(.issue.number // .inputs.issue // empty) | tostring' "$GITHUB_EVENT_PATH" 2>/dev/null || true)
+  fi
+  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}"
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.
@@ -193,13 +210,13 @@ if $hook; then
     | unique | .[0:6][] | "- `" + . + "`"' <<<"$messages" 2>/dev/null || true)
 
   if [[ -z $missing ]]; then note "complete run, no action"; exit 0; fi
-  note "missing: $missing"
 
   if [[ $active == true ]]; then
     # The second stop goes through; a run still without a PR pauses on its item.
-    issue=$(jq -r '.issue // empty' <<<"$report")
+    if [[ -z $issue ]]; then note "no item number; cannot pause"; fi
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
+      if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"; fi
       if [[ ${open:-0} == 0 ]]; then
         body="Paused: needs a human answer
 
