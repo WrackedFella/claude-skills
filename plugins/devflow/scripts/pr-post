@@ -9,7 +9,9 @@
 # posts. The review is never posted for a head that has moved since it was written.
 # A refused REQUEST_CHANGES or APPROVE (the forge refuses both on one's own PR) is
 # retried once as COMMENT with the body unchanged. When the body's Route line is
-# `human`, the PR is labelled `needs-human`.
+# `human`, the PR is labelled `needs-human`. When it says `Verdict: approve`, the poster's
+# earlier CHANGES_REQUESTED reviews on the PR are dismissed: their blockers are resolved,
+# and a stale request blocks the merge. Best effort; other authors' reviews are left alone.
 #
 # Exit codes: 0 posted, 1 usage or forge error, 3 the head moved (nothing posted).
 set -euo pipefail
@@ -35,17 +37,30 @@ reviewed=$(jq -r .commit_id "$file")
 head=$(gh api "repos/$repo/pulls/$pr" --jq .head.sha) || die "cannot read PR $pr"
 [[ $head == "$reviewed" ]] || die "head moved from $reviewed to $head; the review is stale and was not posted" 3
 
-if ! gh api "repos/$repo/pulls/$pr/reviews" --input "$file" >/dev/null; then
+posted=$(mktemp)
+tmp=$(mktemp)
+trap 'rm -f "$posted" "$tmp"' EXIT
+if ! gh api "repos/$repo/pulls/$pr/reviews" --input "$file" >"$posted"; then
   event=$(jq -r .event "$file")
   [[ $event != COMMENT ]] || die "the forge refused the review"
   echo "pr-post: $event refused; posting as COMMENT" >&2
-  tmp=$(mktemp)
-  trap 'rm -f "$tmp"' EXIT
   jq '.event = "COMMENT"' "$file" >"$tmp"
-  gh api "repos/$repo/pulls/$pr/reviews" --input "$tmp" >/dev/null || die "the forge refused the review"
+  gh api "repos/$repo/pulls/$pr/reviews" --input "$tmp" >"$posted" || die "the forge refused the review"
 fi
 
 if [[ $(jq -r '.body | split("\n")[:4] | map(select(test("^Route: *human"))) | length' "$file") -gt 0 ]]; then
   gh api "repos/$repo/issues/$pr/labels" -f 'labels[]=needs-human' >/dev/null || echo "pr-post: could not label needs-human" >&2
+fi
+if [[ $(jq -r '.body | split("\n")[:4] | map(select(test("^Verdict: *approve"))) | length' "$file") -gt 0 ]]; then
+  me=$(jq -r '.user.login // empty' "$posted" 2>/dev/null || true)
+  if [[ -n $me ]]; then
+    stale=$(gh api "repos/$repo/pulls/$pr/reviews?per_page=100" \
+      --jq ".[] | select(.state == \"CHANGES_REQUESTED\" and .user.login == \"$me\") | .id" 2>/dev/null || true)
+    for id in $stale; do
+      gh api -X PUT "repos/$repo/pulls/$pr/reviews/$id/dismissals" -f event=DISMISS \
+        -f message="Superseded: the later review at $reviewed approves; its blockers are resolved." >/dev/null \
+        || echo "pr-post: could not dismiss review $id" >&2
+    done
+  fi
 fi
 echo "pr-post: posted review of $reviewed on #$pr"

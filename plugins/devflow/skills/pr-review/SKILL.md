@@ -26,7 +26,9 @@ A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* s
 
 1. Run `${CLAUDE_PLUGIN_ROOT}/scripts/pr-facts <pr> --out <facts-file>` (dry run:
    `--range <base>..<head> --issue <n> --out <facts-file>`) in the system temp
-   directory, then Read the file. Never redirect with `>`; a headless run denies it. It reads the PR, CI on the head SHA, merge state,
+   directory, then Read the file. Never redirect with `>`; a headless run denies it. Run it as
+   one plain command per Bash call: no `cd`, `;`, `&&`, `echo $?` or pipe, since a headless run
+   allows a compound command only when every part is allowed, and the exit status is in the result. It reads the PR, CI on the head SHA, merge state,
    the linked issue, the diff, the project's domain-logic paths and `Human-only paths`
    from the base branch's `CLAUDE.md`, picks the tier and lists the path- and
    forge-based Sign-off triggers, including a work item with `Visual:` criteria, and the
