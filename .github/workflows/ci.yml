@@ -1,4 +1,4 @@
-# Deterministic checks on every pull request and on main and dev (D0013, D0077). No model calls.
+# Deterministic checks on every pull request and on main and dev (D0013, D0079). No model calls.
 name: CI
 
 on:

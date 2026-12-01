@@ -1,4 +1,4 @@
-# Only a release or a hotfix reaches main (D0077): a PR into main must come from a
+# Only a release or a hotfix reaches main (D0079): a PR into main must come from a
 # `release/*` branch (cut by release.yml) or carry the `hotfix` label. Every other devflow
 # change goes into dev. Adding or removing the label re-runs it.
 name: Release source
@@ -26,6 +26,6 @@ jobs:
           elif [[ $HOTFIX == true ]]; then
             echo "Hotfix: merge after CI and a smoke set, then merge the back-merge PR into dev." >>"$GITHUB_STEP_SUMMARY"
           else
-            echo "::error::A PR into main is a release (head release/*) or a hotfix (label hotfix). Retarget this PR to dev, or label it hotfix if it meets D0077's criteria."
+            echo "::error::A PR into main is a release (head release/*) or a hotfix (label hotfix). Retarget this PR to dev, or label it hotfix if it meets D0079's criteria."
             exit 1
           fi

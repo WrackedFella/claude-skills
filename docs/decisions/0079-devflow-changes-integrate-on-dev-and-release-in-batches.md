@@ -1,4 +1,4 @@
-# D0077 devflow changes integrate on `dev` and reach `main` in evaluated batches
+# D0079 devflow changes integrate on `dev` and reach `main` in evaluated batches
 
 - **Status:** Accepted, 2026-12-01 (Justin). Supersedes D0010's per-PR eval before merge; D0069's "fresh 5-hour window" now reads "early in the weekly usage cap".
 - **Decision:**
@@ -12,10 +12,10 @@
   - **Hooks under replay.** A PR adding a hook or Stop check states how it behaves under the replay overrides (no PR, `intake_only`, headless); the release set is the test, the line points at it.
 - **Why:**
   - **Untested changes went live.** With every merge a release, production ran on 22 devflow SHAs in 6 days with no set over them, and a ship check (#149) clashed with the replay's "open no PR" override undetected until a later set (S75, D0076).
-  - **Per-PR evals don't fit.** From 2026-11-23 to 2026-12-01, 25 standard-tier, 5 smoke-tier and 1 full-tier PRs merged into `main` (S76). At a cap of one paired standard set a night, about $110-130 a set (S73 after D0071's cuts), that is $700-900 a week and still a growing backlog; one release set is about $110-130.
+  - **Per-PR evals don't fit.** From 2026-11-23 to 2026-12-01, 25 standard-tier, 5 smoke-tier and 1 full-tier PRs merged into `main` (S77). At a cap of one paired standard set a night, about $110-130 a set (S73 after D0071's cuts), that is $700-900 a week and still a growing backlog; one release set is about $110-130.
   - **Batches are the honest test.** Prompt changes interact (S70), so a combined set measures what ships; pairing the arms in one window removes card difficulty and drift (S69). Attribution inside the batch is kept by the overlap rule and by bisecting only on a regression.
   - **Merge commits.** A squash drops the merge base, so the next release would re-list released changes and re-create resolved conflicts (moho's feature-branch rule, same reason).
-  - **Tokens.** A branch or PR created with `GITHUB_TOKEN` starts no workflow, so `release.yml` and `back-merge.yml` use the `RELEASE_TOKEN` secret (S77).
-- **Evidence:** S73, S75, S76.
-- **Sources:** S69, S70, S73, S75, S76, S77.
+  - **Tokens.** A branch or PR created with `GITHUB_TOKEN` starts no workflow, so `release.yml` and `back-merge.yml` use the `RELEASE_TOKEN` secret (S78).
+- **Evidence:** S73, S75, S77.
+- **Sources:** S69, S70, S73, S75, S77, S78.
 - **Reopen when:** a failed release's bisect costs more than per-PR sets would have, twice; or a hotfix that met the criteria waited more than a day for its eval.

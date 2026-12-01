@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes the body of a release pull request (D0077): each unreleased change on the
+# Writes the body of a release pull request (D0079): each unreleased change on the
 # integration branch with its plugin areas and its `Attribution:` line, then the areas
 # that more than one change touched, where a failed eval set's bisect starts.
 #

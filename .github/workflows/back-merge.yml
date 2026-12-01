@@ -1,4 +1,4 @@
-# Keeps dev holding everything main has (D0077): after a push to main that brings changes
+# Keeps dev holding everything main has (D0079): after a push to main that brings changes
 # dev lacks (a hotfix), opens a PR from main into dev, to merge with a merge commit the
 # same day. A release merge brings nothing new, so it opens none. Uses RELEASE_TOKEN (see
 # release.yml) so the PR's checks run; without it, it only warns.
@@ -45,5 +45,5 @@ jobs:
           open=$(gh api "repos/$GH_REPO/pulls?state=open&base=dev&head=$OWNER:main" --jq length)
           [[ $open == 0 ]] || { echo "A back-merge PR is already open." >>"$GITHUB_STEP_SUMMARY"; exit 0; }
           url=$(gh api "repos/$GH_REPO/pulls" -f title="chore: back-merge main into dev" -f head=main -f base=dev \
-            -f body="Brings main's hotfix into dev (D0077). Merge with a merge commit, never squash, today." --jq .html_url)
+            -f body="Brings main's hotfix into dev (D0079). Merge with a merge commit, never squash, today." --jq .html_url)
           echo "Opened $url" >>"$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-# Cuts a release (D0077), run by hand when dev is ready: pushes `release/<date>` at dev's
+# Cuts a release (D0079), run by hand when dev is ready: pushes `release/<date>` at dev's
 # head and opens a PR into main whose body lists each change with its areas and
 # `Attribution:` line (ci/release-notes). moho's eval queue scores the PR against main;
 # a person merges it with a merge commit. Does nothing when dev holds nothing main lacks.

@@ -52,7 +52,7 @@ The plugin is project-agnostic: a project states its gate, mutation and base-bra
 ## Releasing
 
 `main` is the live plugin; changes integrate on `dev` and reach `main` in evaluated
-batches ([D0077](docs/decisions/0077-devflow-changes-integrate-on-dev-and-release-in-batches.md)):
+batches ([D0079](docs/decisions/0079-devflow-changes-integrate-on-dev-and-release-in-batches.md)):
 
 - **Changes** branch from `dev` and open a PR into `dev` (squash). A PR that changes a
   plugin area fills in `Attribution:` and `Overlaps with dev:` from the PR template; the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lists the unreleased changes on the integration branch, by pull request and area (D0077).
+# Lists the unreleased changes on the integration branch, by pull request and area (D0079).
 #
 #   ci/batch <released> <integration>
 #   ci/batch --areas <from> <to>      the areas changed between two commits

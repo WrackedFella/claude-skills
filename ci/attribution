@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a pull request into the integration branch for attribution conflicts (D0077).
+# Checks a pull request into the integration branch for attribution conflicts (D0079).
 #
 #   ci/attribution <released> <integration> <head> <body-file>
 #

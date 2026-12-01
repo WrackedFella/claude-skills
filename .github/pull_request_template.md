@@ -1,4 +1,4 @@
-<!-- Into `dev`. Into `main` only from `release/*` or as a `hotfix` (D0077). -->
+<!-- Into `dev`. Into `main` only from `release/*` or as a `hotfix` (D0079). -->
 
 ## Summary
 
@@ -6,7 +6,7 @@
 
 ## Release
 
-- **Release:** deferrable | hotfix (<which D0077 criterion>)
+- **Release:** deferrable | hotfix (<which D0079 criterion>)
 - **Attribution:** <areas and concerns this changes>
 - **Overlaps with dev:** none | #N, <same area or concern, and how it is isolated: held for the next release or its own eval set>
 - **Eval intent:** quality | cost | neutral | intake
