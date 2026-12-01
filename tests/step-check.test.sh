@@ -320,3 +320,15 @@ run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$
 assert_rc 2
 grep -q 'no transcript' "$DEVFLOW_HOOK_LOG" || _fail "no note: $(cat "$DEVFLOW_HOOK_LOG")"
 unset DEVFLOW_HOOK_LOG
+
+t "a pr-review run that only mentions orchestrate is not an orchestrate run and is never paused"
+{ user "/devflow:pr-review 5 --out /tmp/r.json --write-only"
+  jq -cn '{type:"user", message:{content:[{type:"text", text:"Resolve Standards as `devflow:orchestrate`'"'"'s section does."}]}}'
+  jq -cn '{type:"user", message:{content:[{type:"tool_result", tool_use_id:"x", content:"see /devflow:orchestrate 12 and devflow:orchestrate"}]}}'
+  say "Verdict: approve"; } >"$dir/prreview.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/prreview.jsonl"
+assert_rc 3
+: >"$GH_LOG"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/prreview.jsonl" true)"
+assert_rc 0
+[[ ! -s $GH_LOG ]] || _fail "gh called: $(cat "$GH_LOG")"

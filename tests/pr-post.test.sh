@@ -13,7 +13,12 @@ gh_stub() {
     "api repos/o/r/pulls/9/reviews --input "*)
       f=${*: -1}
       echo "POST $(jq -r .event "$f")" >>"$POSTS"
+      [[ -z $REFUSE || $(jq -r .event "$f") == COMMENT ]] && echo '{"id":30,"user":{"login":"bot[bot]"}}'
       [[ -z $REFUSE || $(jq -r .event "$f") == COMMENT ]] ;;
+    "api repos/o/r/pulls/9/reviews?per_page=100")
+      jq -cn '[{id:10,state:"CHANGES_REQUESTED",user:{login:"bot[bot]"}},{id:11,state:"CHANGES_REQUESTED",user:{login:"bot[bot]"}},
+        {id:12,state:"CHANGES_REQUESTED",user:{login:"person"}},{id:13,state:"APPROVED",user:{login:"bot[bot]"}}]' ;;
+    "api -X PUT repos/o/r/pulls/9/reviews/"*"/dismissals "*) echo "DISMISS ${4##*/reviews/}" | sed 's#/dismissals.*##' >>"$POSTS" ;;
     "api repos/o/r/issues/9/labels -f labels[]=needs-human") echo "LABEL" >>"$POSTS" ;;
     *) echo "unexpected gh $*"; return 1 ;;
   esac
@@ -53,3 +58,15 @@ echo '{"event":"COMMENT","commit_id":"abc","body":"hello"}' >"$dir/review.json"
 run "$SCRIPTS/pr-post" 9 "$dir/review.json"
 assert_rc 1
 assert_err_contains "not a review"
+
+t "an approving verdict dismisses the poster's earlier changes requests"
+: >"$POSTS"
+jq -n '{event:"APPROVE", commit_id:"abc", body:"Verdict: approve\nRoute: none\nSign-off: agent\nRound: 2", comments:[]}' >"$dir/review.json"
+run "$SCRIPTS/pr-post" 9 "$dir/review.json"
+assert_rc 0
+[[ $(cat "$POSTS") == $'POST APPROVE\nDISMISS 10\nDISMISS 11' ]] || _fail "log: $(cat "$POSTS")"
+
+t "a rejecting verdict dismisses nothing"
+: >"$POSTS"; review REQUEST_CHANGES fix
+run "$SCRIPTS/pr-post" 9 "$dir/review.json"
+[[ $(cat "$POSTS") == "POST REQUEST_CHANGES" ]] || _fail "log: $(cat "$POSTS")"
