@@ -42,6 +42,10 @@ t "cd chained to another command is denied"
 guard 'cd /work/repo && ls'; denied
 guard 'ls'; passes
 
+t "a gh comment that writes the literal mention is denied; one that does not passes"
+guard 'gh pr comment 5 --body "Resume with @claude on the PR"'; denied; assert_contains "mention of Claude"
+guard 'gh pr comment 5 --body "Resume with a mention of Claude"'; passes
+
 t "nothing is denied outside Actions or for another tool"
 run env -u GITHUB_ACTIONS bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-guard" '{"tool_name":"Bash","tool_input":{"command":"gh auth status"}}'
 passes

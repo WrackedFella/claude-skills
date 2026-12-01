@@ -89,3 +89,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0077](0077-only-a-prompt-that-invokes-orchestrate-makes-a-run-an-orchestrate-run.md) | Only a prompt that invokes orchestrate makes a run an orchestrate run | Accepted | 2026-12-01 |
 | [D0078](0078-an-approving-review-dismisses-the-reviewers-earlier-changes-requests.md) | An approving review dismisses the reviewer's earlier changes requests | Accepted | 2026-12-01 |
 | [D0079](0079-devflow-changes-integrate-on-dev-and-release-in-batches.md) | devflow changes integrate on `dev` and reach `main` in evaluated batches; hotfixes only for live breakage | Accepted | 2026-12-01 |
+| [D0080](0080-agent-comments-never-write-a-literal-claude-mention.md) | Agent comments never write a literal `@claude` mention | Accepted | 2026-12-01 |
