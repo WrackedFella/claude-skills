@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Writes the body of a release pull request (D0079): each unreleased change on the
+# integration branch with its plugin areas and its `Attribution:` line, then the areas
+# that more than one change touched, where a failed eval set's bisect starts.
+#
+#   ci/release-notes <released> <integration>
+#
+# Reads PR bodies with `gh api repos/$GH_REPO/pulls/<n>` (GH_REPO, default
+# WrackedFella/claude-skills). A change with no PR, or a PR gh cannot read, shows `?`.
+#
+# Exit codes: 0 written, 2 usage error.
+set -euo pipefail
+
+usage() { echo "release-notes: $*" >&2; exit 2; }
+[[ ${1:-} == -h || ${1:-} == --help ]] && { sed -n '2,11p' "$0"; exit 0; }
+[[ $# -eq 2 ]] || usage "expected <released> <integration>"
+here=$(dirname "$0")
+repo=${GH_REPO:-WrackedFella/claude-skills}
+
+batch=$("$here/batch" "$1" "$2")
+changes=$(git log --first-parent --format='%s' "$1..$2" | wc -l | tr -d ' ')
+
+echo "Release of \`$(git rev-parse --short "$2")\`: $changes commits on the integration branch since \`$(git rev-parse --short "$1")\`."
+echo
+echo "Merge with a merge commit, never squash: a squash drops the merge base, so the next release would show these changes again."
+echo
+if [[ -z $batch ]]; then
+  echo "No plugin area changed: docs, CI or tests only, so no eval set (\`eval:none\`)."
+  exit 0
+fi
+echo "| Change | Areas | Attribution |"
+echo "|---|---|---|"
+cut -f1 <<<"$batch" | sort -u | while read -r pr; do
+  attr="?"
+  if [[ $pr == \#* ]]; then
+    attr=$(gh api "repos/$repo/pulls/${pr#\#}" --jq '.body // ""' 2>/dev/null \
+      | grep -iE '^[[:space:]*_-]*attribution[*_]*:' | head -n 1 | sed -E 's/^[^:]*:[*_[:space:]]*//; s/\|/\\|/g') || true
+    [[ -n $attr ]] || attr="?"
+  fi
+  areas=$(awk -F'\t' -v p="$pr" '$1 == p { printf "%s`%s`", (n++ ? ", " : ""), $2 }' <<<"$batch")
+  echo "| $pr | $areas | $attr |"
+done
+echo
+shared=$(awk -F'\t' '{ n[$2]++; who[$2] = who[$2] (who[$2] ? ", " : "") $1 } END { for (a in n) if (n[a] > 1) printf "- `%s`: %s\n", a, who[a] }' <<<"$batch" | sort)
+if [[ -n $shared ]]; then
+  echo "Areas more than one change touched (bisect these first if the set regresses):"
+  echo
+  echo "$shared"
+else
+  echo "No area was touched by more than one change."
+fi

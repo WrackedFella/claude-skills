@@ -1,6 +1,6 @@
 # D0069 Eval sets test batched changes, bisect only on a regression, and start in a fresh usage window
 
-- **Status:** Accepted, 2026-11-30 (Justin). Applies to manual sets now; the eval queue (D0010) builds it in.
+- **Status:** Accepted, 2026-11-30 (Justin). Applies to manual sets now; the eval queue (D0010) builds it in. Since 2026-12-01 the usage limit is a weekly cap, so "a fresh window" reads "early in the cap week", and the batch is a release (D0079).
 - **Decision:**
   - A set tests the merged head of all devflow changes not yet evaluated against the last evaluated SHA. It does not test one change at a time.
   - When the set regresses beyond the noise bar (D0008), bisect by SHA. Otherwise stop: each change is not attributed separately.
