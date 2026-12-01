@@ -11,7 +11,9 @@ work; you don't write the bulk of the code yourself. These rules hold for the wh
 task:
 
 - Run the project's gate command (from its `CLAUDE.md`) after every change set; never
-  ship red.
+  ship red. A gate that is red, or could not run, when the work is ready to ship is a pause,
+  whatever the suspected cause. Blaming the environment needs proof: the same command fails
+  the same way on the base commit; otherwise the failure is this branch's.
 - Never edit, delete, ignore or weaken a test or a lint to get green. (The step 2 test
   review may remove or merge tests before implementation; that is not getting green.)
 - Never merge, never enable auto-merge, never push to the base branch or `main`.
@@ -309,6 +311,9 @@ Fix material findings through the builder (`Mode: challenge` for a behavior find
 `Mode: refactor` for a structural one). Commit each fix on its own and push. Re-review only if a fix was non-trivial.
 
 ## 12. Ship
+
+Run the gate on the final head first. If it is red or could not run, pause with its
+output; never end with a report that the gate is unverified.
 
 Run `${CLAUDE_PLUGIN_ROOT}/scripts/path-check` from the repository root. It fails when a
 `Domain-logic paths`, `Human-only paths` or `Security paths` glob in `CLAUDE.md` matches no

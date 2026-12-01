@@ -81,3 +81,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0073](0073-builder-cache-rewrites-are-timed-before-any-cost-change.md) | Builder cache rewrites are timed against tool gaps before any cost change is built | Proposed | 2026-12-01 |
 | [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Proposed | 2026-12-01 |
 | [D0075](0075-scoped-loop-and-ranged-reads-queued-after-the-freeze.md) | A scoped test loop and ranged reads in the builder are queued for a standard-tier run after the freeze | Proposed | 2026-12-01 |
+| [D0076](0076-a-red-or-unrun-gate-at-ship-is-a-pause.md) | A red or unrun gate at ship is a pause | Accepted | 2026-12-01 |
