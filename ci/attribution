@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Checks a pull request into the integration branch for attribution conflicts (D0077).
+#
+#   ci/attribution <released> <integration> <head> <body-file>
+#
+# The PR's plugin areas (as ci/batch names them) are those changed from its merge base
+# with <integration> to <head>. A PR that changes a plugin area must carry, in its body:
+#   Attribution: <areas and concerns it changes>
+#   Overlaps with dev: none | #N ..., with why
+# and the overlaps line must name every unreleased PR (ci/batch <released> <integration>)
+# that changed one of the same areas. An overlap in concern only (two areas, one measured
+# behaviour) is the author's to declare; this checks areas. A PR changing no plugin area
+# passes. Prints the PR's areas and overlaps; names each missing item on stderr.
+#
+# Exit codes: 0 pass, 1 a line is missing or an overlap is not named, 2 usage error.
+set -euo pipefail
+
+usage() { echo "attribution: $*" >&2; exit 2; }
+[[ ${1:-} == -h || ${1:-} == --help ]] && { sed -n '2,15p' "$0"; exit 0; }
+[[ $# -eq 4 ]] || usage "expected <released> <integration> <head> <body-file>"
+[[ -r $4 ]] || usage "cannot read body $4"
+here=$(dirname "$0")
+for r in "$1" "$2" "$3"; do git rev-parse -q --verify "$r^{commit}" >/dev/null || usage "bad ref $r"; done
+
+# The PR's own areas, from its merge base with the integration branch.
+mine=$("$here/batch" --areas "$(git merge-base "$2" "$3")" "$3")
+body=$4
+
+if [[ -z $mine ]]; then
+  echo "No plugin area changed: nothing to attribute."
+  exit 0
+fi
+echo "Areas: $(paste -sd' ' <<<"$mine")"
+
+overlaps=$("$here/batch" "$1" "$2" | awk -F'\t' 'NR == FNR { a[$0]; next } $2 in a' <(echo "$mine") - | sort -u)
+prs=$(cut -f1 <<<"$overlaps" | sort -u | sed '/^$/d')
+if [[ -n $prs ]]; then
+  echo "Overlaps with unreleased changes:"
+  awk -F'\t' '{ printf "  %s %s\n", $1, $2 }' <<<"$overlaps"
+else
+  echo "No overlap with unreleased changes."
+fi
+
+fail=0
+# line <name>: the text after `<name>:` on the body's first such line (Markdown bold or a
+# list marker in front is fine).
+line() { grep -iE "^[[:space:]*_-]*$1[*_]*:" "$body" | head -n 1 | sed -E 's/^[^:]*:[*_[:space:]]*//' || true; }
+attr=$(line attribution)
+if [[ -z $attr || $attr == \<* ]]; then
+  echo "Missing 'Attribution: <areas and concerns this changes>' line." >&2; fail=1
+fi
+if ! grep -qiE '^[[:space:]*_-]*overlaps with dev[*_]*:' "$body"; then
+  echo "Missing 'Overlaps with dev: none | #N, <why>' line." >&2; fail=1
+else
+  declared=$(line 'overlaps with dev')
+  for pr in $prs; do
+    grep -qE "$pr([^0-9]|\$)" <<<"$declared" \
+      || { echo "Overlap not named: $pr changed $(awk -F'\t' -v p="$pr" '$1 == p { printf "%s ", $2 }' <<<"$overlaps")" >&2; fail=1; }
+  done
+fi
+exit "$fail"

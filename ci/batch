@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Lists the unreleased changes on the integration branch, by pull request and area (D0077).
+#
+#   ci/batch <released> <integration>
+#   ci/batch --areas <from> <to>      the areas changed between two commits
+#
+# Walks the first-parent commits in <released>..<integration> and prints one
+# `<pr>\t<area>` line per pull request and plugin area it changed, sorted and unique.
+# <pr> is `#N` from a squash (`... (#N)`) or merge (`Merge pull request #N`) subject, else
+# the commit's short SHA. A merge whose second parent is already in <released> (a
+# back-merge of a release or hotfix) is skipped: its changes are released.
+#
+# An area is what a change can be blamed on in an eval: `skills/<name>`, `agents/<name>`,
+# `scripts/<name>`, `hooks/<file>`, another top-level plugin path, or `manifest`. Docs,
+# wiki, CI and tests are not areas.
+#
+# Exit codes: 0 listed (possibly nothing), 2 usage error.
+set -euo pipefail
+
+usage() { echo "batch: $*" >&2; exit 2; }
+[[ ${1:-} == -h || ${1:-} == --help ]] && { sed -n '2,16p' "$0"; exit 0; }
+mode=list
+[[ ${1:-} == --areas ]] && { mode=areas; shift; }
+[[ $# -eq 2 ]] || usage "expected two commits"
+for r in "$1" "$2"; do git rev-parse -q --verify "$r^{commit}" >/dev/null || usage "bad ref $r"; done
+
+# areas <from> <to>: the plugin areas changed between two commits, one per line.
+areas() {
+  git diff --name-only "$1" "$2" | awk '
+    /^plugins\/devflow\// {
+      n = split(substr($0, 17), p, "/")
+      if ((p[1] == "skills" || p[1] == "hooks" || p[1] == "scripts") && n > 1) print p[1] "/" p[2]
+      else if (p[1] == "agents" && n > 1) { sub(/\.md$/, "", p[2]); print "agents/" p[2] }
+      else print p[1]
+      next
+    }
+    /^\.claude-plugin\// { print "manifest" }' | sort -u
+}
+
+[[ $mode == areas ]] && { areas "$1" "$2"; exit 0; }
+
+git log --first-parent --format='%H %P%x09%s' "$1..$2" | while IFS=$'\t' read -r shas subject; do
+  read -r c p1 p2 <<<"$shas"
+  if [[ -n ${p2:-} ]] && git merge-base --is-ancestor "$p2" "$1"; then continue; fi
+  if [[ $subject =~ ^Merge\ pull\ request\ \#([0-9]+) || $subject =~ \(#([0-9]+)\)$ ]]; then
+    pr="#${BASH_REMATCH[1]}"
+  else
+    pr=$(git rev-parse --short "$c")
+  fi
+  areas "${p1:-$c^}" "$c" | sed "s|^|$pr\t|"
+done | sort -u

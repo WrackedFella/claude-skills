@@ -17,7 +17,7 @@ checks=("$@")
 for c in "${checks[@]}"; do
   echo "== $c"
   case $c in
-    shellcheck) shellcheck -x plugins/devflow/scripts/* plugins/devflow/skills/setup/templates/hooks/*.sh ci/check ci/eval-tier tests/run tests/bin/* tests/*.sh ;;
+    shellcheck) shellcheck -x plugins/devflow/scripts/* plugins/devflow/skills/setup/templates/hooks/*.sh ci/check ci/eval-tier ci/batch ci/attribution ci/release-notes tests/run tests/bin/* tests/*.sh ;;
     tests) tests/run ;;
     plugin) ci/check-plugin ;;
     links) ci/check-links ;;

@@ -51,9 +51,24 @@ The plugin is project-agnostic: a project states its gate, mutation and base-bra
 
 ## Releasing
 
-A merged PR into `main` is the release. Do not add a `version` to `plugin.json` or the
-marketplace entry: a set `version` pins every consumer to the cached copy until the string
-changes, so commits stop reaching them.
+`main` is the live plugin; changes integrate on `dev` and reach `main` in evaluated
+batches ([D0077](docs/decisions/0077-devflow-changes-integrate-on-dev-and-release-in-batches.md)):
+
+- **Changes** branch from `dev` and open a PR into `dev` (squash). A PR that changes a
+  plugin area fills in `Attribution:` and `Overlaps with dev:` from the PR template; the
+  `attribution` check fails until every unreleased change in the same area is named.
+  Isolate an overlap: hold the PR for the next release, or give it its own eval set.
+- **Releases**, about weekly and only when `dev` holds something new: run the `Release`
+  workflow. It opens a PR from `release/<date>` into `main`; moho's eval queue scores it
+  against `main`; merge it with a merge commit once the score is read.
+- **Hotfixes**, only for live breakage (wrong code shipping, a security exposure, runs
+  broadly failing): branch from `main`, label the PR `hotfix`, merge after CI and a smoke
+  set, then merge the back-merge PR (`main` into `dev`, merge commit) the same day.
+
+The `Release` and `Back-merge` workflows need the `RELEASE_TOKEN` secret (see
+`release.yml`). Do not add a `version` to `plugin.json` or the marketplace entry: a set
+`version` pins every consumer to the cached copy until the string changes, so commits stop
+reaching them.
 
 ## Checks
 

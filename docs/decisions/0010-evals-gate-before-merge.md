@@ -1,6 +1,6 @@
 # D0010 Evals gate before merge, on a change-gated queue
 
-- **Status:** Accepted, 2026-11-21 (Justin); not built yet
+- **Status:** Accepted, 2026-11-21 (Justin). Per-PR eval before merge superseded by D0077: PRs merge into `dev` and the release PR into `main` is evaluated.
 - **Decision:**
   - A merge to claude-skills `main` is the release, so a devflow PR is evaluated before merge, through moho's `orchestrate-eval.yml` with `devflow_ref` set to the PR head. A human still merges.
   - The tier comes from the PR's changed paths, and a label can raise it:

@@ -1,0 +1,63 @@
+# Cuts a release (D0077), run by hand when dev is ready: pushes `release/<date>` at dev's
+# head and opens a PR into main whose body lists each change with its areas and
+# `Attribution:` line (ci/release-notes). moho's eval queue scores the PR against main;
+# a person merges it with a merge commit. Does nothing when dev holds nothing main lacks.
+#
+# Needs secret RELEASE_TOKEN (fine-grained, this repository: Contents and Pull requests
+# read and write): a branch or PR made with GITHUB_TOKEN starts no workflows, so CI and
+# the eval tier would never report on the release PR.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Need the release token
+        run: |
+          [[ -n $GH_TOKEN ]] || { echo "::error::Set secret RELEASE_TOKEN (see the workflow header)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - name: Cut the release
+        run: |
+          git fetch --quiet --no-tags origin main dev
+          if [[ -z $(git rev-list origin/main..origin/dev) ]]; then
+            echo "Nothing to release: dev holds nothing main lacks." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git diff --quiet "$(git merge-base origin/main origin/dev)" origin/main; then
+            echo "::error::main has changes dev lacks (a hotfix). Merge the back-merge PR into dev first."
+            exit 1
+          fi
+          open=$(gh api "repos/$GH_REPO/pulls?state=open&base=main&per_page=100" --jq '[.[] | select(.head.ref | startswith("release/"))] | length')
+          if [[ $open != 0 ]]; then
+            echo "::error::A release PR is already open; merge or close it first."
+            exit 1
+          fi
+          branch=release/$(date -u +%Y-%m-%d)
+          git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null && branch=$branch-$(date -u +%H%M)
+          ci/release-notes origin/main origin/dev >"$RUNNER_TEMP/body.md"
+          git push --quiet origin "origin/dev:refs/heads/$branch"
+          url=$(gh api "repos/$GH_REPO/pulls" -f title="release: ${branch#release/}" -f head="$branch" -f base=main \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .html_url)
+          {
+            echo "Opened $url"
+            echo
+            cat "$RUNNER_TEMP/body.md"
+          } >>"$GITHUB_STEP_SUMMARY"
