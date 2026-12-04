@@ -15,10 +15,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: eval-tier-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   tier:
     name: eval tier
