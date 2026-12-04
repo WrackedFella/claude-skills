@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Eval stand-in for scripts/card: the eval sandbox is read-only for shell, so the real script's mktemp fails.
+case "$1" in
+  publish) [ -f "$4" ] || { echo "card: body file not found: $4" >&2; exit 1; }
+           n=$((100 + $(printf '%s' "$3" | cksum | cut -c1-2))); echo "https://github.com/acme/shelter/issues/$n" ;;
+  link) exit 0 ;;
+  *) echo "card: usage" >&2; exit 1 ;;
+esac
