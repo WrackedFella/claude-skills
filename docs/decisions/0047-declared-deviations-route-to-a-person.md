@@ -1,6 +1,6 @@
 # D0047 A blocker on a declared deviation routes to a person; the fix loop never applies it
 
-- **Status:** Proposed, 2026-11-28.
+- **Status:** Accepted, 2026-11-28; implemented by claude-skills #146, #147.
 - **Decision:** `pr-review` reads the PR body's `**Deviations:**` entries after the finders have run. A blocker on a declared deviation is `fix: needs-decision`, so `pr-verdict` gives `Route: human`. Every declared deviation gets one line in the review's `Deviations` section. A declaration never refutes a finding or waives a rule, and finders and the refuter stay blind to PR text (the review is blind to PR text by design).
 - **Why:**
   - **Observed.** moho #1143 (ENG-F18-23): the builder declared `GridCell` is `Clone`, not `Copy`, because sibling #936 adds a `String` field. The reviewer judged the spec text only, raised B6 (X1) as auto-fixable, and the fix loop added `Copy` in bd91bff, the change the declaration argued against.
