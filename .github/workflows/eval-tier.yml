@@ -78,3 +78,5 @@ jobs:
           if [[ $keep != "$TIER" ]]; then
             echo "Kept the higher label eval:$keep over the computed tier $TIER." >>"$GITHUB_STEP_SUMMARY"
           fi
+
+# probe
