@@ -62,6 +62,8 @@ if [[ -z $reason ]]; then
     done
   elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]] && $first == *@claude* ]]; then
     reason="Do not write the literal @claude in a comment, review or reply: the claude-comment workflow starts a run on it. Say \"a mention of Claude\" instead."
+  elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]] && $first =~ kind[[:space:]]*=[[:space:]]*refactor ]]; then
+    reason="Do not write kind=refactor into an item. A person sets the item kind at card review; if the item should be a refactor, say so in a comment and pause."
   elif [[ $first =~ ^cd[[:space:]] && $first =~ (\;|\&\&) ]]; then
     reason="Do not chain commands behind cd: the shell already starts in the working directory. Issue one command per Bash call."
   fi

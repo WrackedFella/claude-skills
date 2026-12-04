@@ -1,0 +1,15 @@
+# D0091 A refactor item swaps the red-green steps for a behavior guard; only a person sets the kind
+
+- **Status:** Accepted, 2026-12-04 (Justin approved option B on the coordinator's proposal). Amends D0002 for this item kind.
+- **Decision:**
+  - A card whose board header has `kind=refactor` moves or splits code and adds no behavior. `orchestrate` replaces steps 2 to 4 (failing tests, test review, implementation, challenge) with: the gate green on the base commit, a builder `Mode: refactor` build, and `test-guard --base <sha> --moves` after the last change. Steps 5 to 12, mutation testing included, run as written.
+  - `test-guard --moves` (with `--base`) accepts a removed or changed test line when the same line (trimmed; blank and bracket-only lines ignored) is added elsewhere in the diff, one for one. A moved test passes; a deleted, weakened or rewritten one leaves a line nothing adds and fails.
+  - `step-check` requires, for such an item, `refactor` (a builder `Mode: refactor` call) and `guard` (a `test-guard` call after the last change) in place of `tests`, `test-review`, `implement` and `challenge`.
+  - Only a person sets the kind, at card review. The Tech Lead and refine are told never to write `kind=`; `bash-guard` denies a `gh` command that writes it; `step-check` reads the kind from the first board header in the transcript (the item as the run first fetched it), so a later edit by the run changes nothing.
+  - The consumer's board automation must accept the key. moho's `board-fields.sh` rejects unknown header keys, so it learns `kind` (moho PR, same change).
+- **Why:** moho #1230 (FPS-F28-02, a module split) listed tests, implement and challenge as missing at both stops yet shipped: the required list does not fit a card with no new behavior, so the hook blocked a correct run and teaches readers to ignore it. Skipping the steps without a replacement would leave no gate; a behavior guard keeps one. Leaving it as is was the third option; refactor cards are rare, but #1230 is a planned wave of them.
+- **Evidence:** S97 (run 47375719763); `tests/step-check.test.sh` (refactor run, missing guard, missing builder, self-labelled run, late `kind=`), `tests/test-guard.test.sh` (`--moves` accepts moves, rejects deletions, weakenings and a duplicated line covered once).
+- **Sources:** S97; D0002; D0056.
+- **Limits:** `--moves` compares lines, so a test deleted whose every line is added elsewhere (copied, not moved) passes; mutation testing and the PR review remain the checks for that. The kind is trusted from the issue body as first read; a run cannot raise it, but a person who mislabels a feature card as a refactor has removed its TDD gate, which the card review is for.
+- **Reopen when:** a refactor-labelled card ships a behavior change that the guard and mutation run missed, or a card needs the swap and the header cannot carry it.
+- **Port:** the .NET fork needs the skill, `step-check`, `test-guard` and `bash-guard` changes, and its board automation must accept `kind` in the header.
