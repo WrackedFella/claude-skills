@@ -1,6 +1,6 @@
 # D0082 `claude plugin eval` is a unit tier for skills the replays never load
 
-- **Status:** Proposed, 2026-12-04. Trial P0-P4 run 2026-12-04 (Justin approved the spend); results below. Adoption awaits Justin.
+- **Status:** Accepted, 2026-12-04 (Justin). Trial P0-P4 run the same day; adopted as the unit tier by D0083.
 - **Decision:**
   - **Scope.** Trial `claude plugin eval` only as a cheap unit tier for plugin parts that replays do not exercise (`eval:none` in `ci/eval-tiers`: refine, business-analyst, tech-lead, respond, publish, comment-audit, wiki, ship, the .NET skills). It does not replace orchestrate replays, which grade a whole pipeline and a PR; a case is one prompt.
   - **Phases, each with a stop.**
@@ -43,7 +43,7 @@
   - **Quality first (D0001).** A tier that catches regressions the harness misses is worth its price; the cost bar is secondary.
 - **Evidence:** S73, S79, S80, S81; `ci/eval-tiers`; D0076, D0056, D0058.
 - **Sources:** S1, S73, S79, S80, S81.
-- **Reopen when:** P0 to P4 finish; or docs change `claude plugin eval` (multi-turn cases, custom graders).
+- **Reopen when:** docs change `claude plugin eval` (multi-turn cases, custom graders), or D0083's reopen condition holds.
 
 ## Results (trial run 2026-12-04, claude 2.1.336, devflow `ed4e232` plus dev)
 
@@ -75,8 +75,8 @@
 
 - **Better or cheaper in a specific area?** Cheaper, yes, and in one area better: skills that replays never run (refine, ship's gate rule, comment-audit, wiki, planning formats). A regression in them costs $4 and 3 minutes to see, against a $110-130 replay set that does not load them. It is not better for orchestrate, security rules or judgment quality.
 - **Can it join the eval process?**
-  - **Where:** a new `eval:unit` tier for the paths `ci/eval-tiers` rates `none` for skills (refine, business-analyst, tech-lead, respond, publish, comment-audit, wiki, ship), run on the release PR beside the replay set. At $4 it could also run on PRs into `dev`, which needs an amendment to D0079's "no per-PR eval on dev".
-  - **How:** suite in `ci/plugin-evals/` (outside the plugin, so it does not ship); a `ci/plugin-eval` script copies the plugin, runs `git init`, installs the `card` stub and `gh` stand-in, and calls `claude plugin eval --runs 3 --ablation none --threshold 0.8 --max-cost-usd 10 --no-publish`. Report as a table beside the replay report. Re-measure noise with one clean pair when the suite changes (as D0081).
+  - **Where:** the unit tier for the skills in `ci/plugin-evals/covers`, on the release PR and on PRs into `dev` that touch those paths (D0083 amends D0079 for this).
+  - **How:** suite in `ci/plugin-evals/` (outside the plugin, so it does not ship), built in the same pull request as D0083; a `ci/plugin-eval` script copies the plugin, runs `git init`, installs the `card` stub and `gh` stand-in, and calls `claude plugin eval --runs 3 --ablation none --threshold 0.8 --max-cost-usd 10 --no-publish`. Report as a table beside the replay report. Re-measure noise with one clean pair when the suite changes (as D0081).
   - **Not a replacement:** it does not replace orchestrate replays and does not cheapen the smoke replay tier ($5), whose job is the run completing end to end.
 - **Before relying on it:** run it once on a GitHub runner (needs `bubblewrap` and unprivileged user namespaces, and an API credential), add held-out seeds, and harden the cases that sit at ceiling.
 

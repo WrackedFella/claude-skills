@@ -1,0 +1,18 @@
+# Plugin paths the unit suite (ci/plugin-evals/cases) exercises (D0083). A pull request that
+# changes one runs the suite; a release always does. One glob a line; `*` matches `/`.
+plugins/devflow/operations.md
+plugins/devflow/skills/refine/*
+plugins/devflow/skills/ship/*
+plugins/devflow/skills/comment-audit/*
+plugins/devflow/skills/wiki/*
+plugins/devflow/skills/business-analyst/*
+plugins/devflow/skills/tech-lead/*
+plugins/devflow/hooks/*
+plugins/devflow/scripts/bash-guard
+plugins/devflow/scripts/comment-refs
+plugins/devflow/scripts/step-check
+plugins/devflow/scripts/gate-hook
+plugins/devflow/scripts/version-check
+ci/plugin-evals/*
+ci/plugin-eval
+.github/workflows/plugin-eval.yml

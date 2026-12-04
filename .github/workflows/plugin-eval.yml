@@ -1,0 +1,107 @@
+# Unit eval of the skills the replays never load (D0082, D0083): `claude plugin eval` over
+# ci/plugin-evals. Runs on a pull request into dev that changes a path the suite exercises
+# (ci/plugin-evals/covers) and on every release pull request into main; any other pull
+# request passes at once. The check is `plugin-eval`; its table is posted on the PR.
+#
+# Runs on pull_request, never pull_request_target: it executes the PR's own plugin copy,
+# hooks included, with a credential, so a fork's PR (no secrets) is skipped. The credential
+# is the CLAUDE_CODE_OAUTH_TOKEN repository secret; without it the job passes with a notice.
+name: Plugin eval
+
+on:
+  pull_request:
+    branches: [dev, main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-eval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-eval:
+    name: plugin-eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether the suite runs
+        id: decide
+        run: |
+          if [[ $HEAD_REPO != "$REPO" ]]; then
+            reason="a fork's pull request has no credential"
+          elif [[ $HEAD_REF == main ]]; then
+            reason="a back-merge of released changes"
+          elif [[ $HEAD_REF == release/* ]]; then
+            reason=""
+          elif [[ $(ci/plugin-eval-covers "$BASE_SHA" "$HEAD_SHA" 2>covers.txt) == no ]]; then
+            reason="no changed path is exercised by the suite"
+          else
+            reason=""
+          fi
+          if [[ -z $reason && -z $CLAUDE_CODE_OAUTH_TOKEN ]]; then
+            reason="the CLAUDE_CODE_OAUTH_TOKEN secret is not set"
+          fi
+          if [[ -n $reason ]]; then
+            echo "run=no" >>"$GITHUB_OUTPUT"
+            echo "### Plugin eval: skipped, $reason" >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=yes" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Install the sandbox and claude
+        if: steps.decide.outputs.run == 'yes'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          npm install -g @anthropic-ai/claude-code@2.1.336
+      - name: Run the suite
+        id: eval
+        if: steps.decide.outputs.run == 'yes'
+        run: |
+          rc=0
+          ci/plugin-eval --out "$RUNNER_TEMP/eval" >"$RUNNER_TEMP/table.md" 2>"$RUNNER_TEMP/err.txt" || rc=$?
+          {
+            echo "### Plugin eval: exit $rc"
+            cat "$RUNNER_TEMP/table.md" "$RUNNER_TEMP/err.txt"
+          } >>"$GITHUB_STEP_SUMMARY"
+          echo "rc=$rc" >>"$GITHUB_OUTPUT"
+      - name: Post the result on the PR
+        if: steps.decide.outputs.run == 'yes'
+        env:
+          RC: ${{ steps.eval.outputs.rc }}
+        run: |
+          {
+            echo "<!-- plugin-eval -->"
+            echo "**Plugin eval** at \`${HEAD_SHA:0:12}\`: exit $RC (0 pass, 1 a case below threshold, 2 cost ceiling hit, 3 setup failure)"
+            echo
+            cat "$RUNNER_TEMP/table.md" "$RUNNER_TEMP/err.txt"
+          } >"$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- plugin-eval -->")) | .id] | first // empty')
+          if [[ -n $id ]]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+          fi
+      - name: Fail the check when the suite failed
+        if: steps.decide.outputs.run == 'yes' && steps.eval.outputs.rc != '0'
+        env:
+          RC: ${{ steps.eval.outputs.rc }}
+        run: exit "$RC"
