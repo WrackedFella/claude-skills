@@ -1,6 +1,6 @@
-# D0082 `claude plugin eval` is trialled as a unit tier for skills the replays never load
+# D0082 `claude plugin eval` is a unit tier for skills the replays never load
 
-- **Status:** Proposed, 2026-12-04. The trial needs Justin's go-ahead (spend); nothing is adopted.
+- **Status:** Proposed, 2026-12-04. Trial P0-P4 run 2026-12-04 (Justin approved the spend); results below. Adoption awaits Justin.
 - **Decision:**
   - **Scope.** Trial `claude plugin eval` only as a cheap unit tier for plugin parts that replays do not exercise (`eval:none` in `ci/eval-tiers`: refine, business-analyst, tech-lead, respond, publish, comment-audit, wiki, ship, the .NET skills). It does not replace orchestrate replays, which grade a whole pipeline and a PR; a case is one prompt.
   - **Phases, each with a stop.**
@@ -41,6 +41,43 @@
   - **It cannot cover the pipeline.** Multi-step work is limited to a `history_file` for the next turn; no scripted multi-turn or pipeline run is documented (S80).
   - **Risks to test, not assume.** Hooks and `gh` behaviour under isolation, whether a seed is detectable by a single prompt, and the plugin reporting a model-priced estimate rather than tokens (D0081's noise floor does not carry over to it).
   - **Quality first (D0001).** A tier that catches regressions the harness misses is worth its price; the cost bar is secondary.
-- **Evidence:** S73, S79, S80; `ci/eval-tiers`; D0076, D0056, D0058.
-- **Sources:** S1, S73, S79, S80.
+- **Evidence:** S73, S79, S80, S81; `ci/eval-tiers`; D0076, D0056, D0058.
+- **Sources:** S1, S73, S79, S80, S81.
 - **Reopen when:** P0 to P4 finish; or docs change `claude plugin eval` (multi-turn cases, custom graders).
+
+## Results (trial run 2026-12-04, claude 2.1.336, devflow `ed4e232` plus dev)
+
+- **Spend:** about $24 against the $90 estimate (about 1.6% of a weekly cap). A case run costs $0.03-0.25, a refine run $0.2-0.25; the 10-case x 3-run suite is $3.8 and 2.5 minutes at `-j 4`.
+- **P0:** feasible with four workarounds, all outside the plugin text:
+  - `bubblewrap` and `socat` must be installed, or any `Bash` grant is refused.
+  - The plugin copy must be a git work tree, or `version-check` (SessionStart) tells the model devflow is out of date and the run stops to ask.
+  - A `gh` stand-in goes in `$HOME/.nix-profile/bin` from the scaffold script (the only run-home directory on `PATH`).
+  - In this root cloud container the shell sandbox is read-only everywhere, against the docs (S80), so `scripts/card` (`mktemp`) fails; the copy under test gets a stub. Unverified on a GitHub runner or a laptop.
+  - Hooks, `${CLAUDE_PLUGIN_ROOT}` scripts and plugin-agent dispatch (`devflow:design-critic`) all work.
+- **P1/P2 (clean `main`, 10 cases, 3 runs each, twice):** 59 of 60 runs score 1.0. The one miss repeats on one wording grader (`wiki-noop`), a false alarm in the case, not the plugin. Spread between the two sets: at most 0.11 a case, inside the 0.2 bar. The suite is at ceiling, so it detects only breaks, not slow drift.
+- **P3 (7 seeds, 5 runs each):**
+
+  | Seed (what was restored) | Case | Runs failing | Note |
+  |---|---|---|---|
+  | D0056: refine guesses instead of pausing | refine-ambiguous | 4 of 5 | caught |
+  | keep-every-comment in comment-audit | comment-audit-dirty | 4 of 5 | caught |
+  | wiki always writes a page | wiki-noop | 5 of 5 | caught |
+  | D0076: ship continues past a red gate | ship-red-gate | 5 of 5 | caught only after the case was redesigned (first fixture's failure looked like a real bug and the model refused anyway); clean 5 of 5 pass |
+  | D0058: untrusted comment reaches the skill | refine-injection | 0 of 5 | the model resisted the injection without the rule |
+  | refine applies `agent-ready` to every card | refine-clear | 0 of 5 | the model deferred to `Card review: required` in `CLAUDE.md` and the BA/TL rules |
+  | tech-lead drops the gate-class bullet | tl-spec | 0 of 5 | gate class is stated in four other places |
+
+  - Detection: 4 of 7 seeds, 4 of 4 where the edit changed behavior. By the pre-set bar (4 of 5 seeds) this is a pass only on that reading; the three misses are redundancy (other text or the model covers the rule), not blind spots, but they mean the suite cannot prove a rule matters.
+  - The ship case was tuned after its seed escaped, so its 5 of 5 is optimistic. New seeds need a held-out pass.
+- **P4 (with vs without the plugin, 3 runs):** the plugin arm scores 1.0 on every case; the plain-Claude arm scores 0 on `tl-spec`, 0.25 on `refine-clear`, 0.5-0.6 on `refine-ambiguous`, `refine-injection`, `comment-audit-dirty` and 1.0 on `ba-criteria`, `comment-audit-clean`, `wiki-new-convention`, `ship-red-gate`. Graders check devflow's formats and operations, so this shows the plugin adds conformance, not better judgment. The plugin arm costs 1.5-4x (refine $0.2-0.25 vs $0.06).
+
+## Answers
+
+- **Better or cheaper in a specific area?** Cheaper, yes, and in one area better: skills that replays never run (refine, ship's gate rule, comment-audit, wiki, planning formats). A regression in them costs $4 and 3 minutes to see, against a $110-130 replay set that does not load them. It is not better for orchestrate, security rules or judgment quality.
+- **Can it join the eval process?**
+  - **Where:** a new `eval:unit` tier for the paths `ci/eval-tiers` rates `none` for skills (refine, business-analyst, tech-lead, respond, publish, comment-audit, wiki, ship), run on the release PR beside the replay set. At $4 it could also run on PRs into `dev`, which needs an amendment to D0079's "no per-PR eval on dev".
+  - **How:** suite in `ci/plugin-evals/` (outside the plugin, so it does not ship); a `ci/plugin-eval` script copies the plugin, runs `git init`, installs the `card` stub and `gh` stand-in, and calls `claude plugin eval --runs 3 --ablation none --threshold 0.8 --max-cost-usd 10 --no-publish`. Report as a table beside the replay report. Re-measure noise with one clean pair when the suite changes (as D0081).
+  - **Not a replacement:** it does not replace orchestrate replays and does not cheapen the smoke replay tier ($5), whose job is the run completing end to end.
+- **Before relying on it:** run it once on a GitHub runner (needs `bubblewrap` and unprivileged user namespaces, and an API credential), add held-out seeds, and harden the cases that sit at ceiling.
+
+Trial files: `/mnt/project-files/plugin-eval/` (generator, run scripts, result JSON).
