@@ -208,6 +208,18 @@ run env -u GITHUB_ACTIONS CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"
 assert_rc 0
 assert_out ""
 
+for headless in CLAUDE_CODE_ENTRYPOINT=sdk-cli DEVFLOW_HEADLESS=true TF_BUILD=True; do
+  t "the hook blocks outside Actions when $headless"
+  run env -u GITHUB_ACTIONS "$headless" CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nochallenge.jsonl")"
+  assert_rc 0
+  assert_json .decision '"block"'
+done
+
+t "the hook does nothing in an attended session"
+run env -u GITHUB_ACTIONS CLAUDE_CODE_ENTRYPOINT=cli CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nochallenge.jsonl")"
+assert_rc 0
+assert_out ""
+
 t "the hook passes a complete run"
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/full.jsonl")"
 assert_rc 0

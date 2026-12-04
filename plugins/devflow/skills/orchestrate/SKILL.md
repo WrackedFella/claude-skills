@@ -24,7 +24,7 @@ task:
   ends when you stop.
 - Every numbered step runs unless its own text exempts the item (gate class, a project
   setting, a pause). Small size is not an exemption: a one-line change still gets its
-  challenge round, `/simplify`, comment audit and independent review. In Actions a Stop
+  challenge round, `/simplify`, comment audit and independent review. In a headless run a Stop
   hook (`scripts/step-check`) blocks the first stop of a run that skipped one. A run ends with
   an open PR or a pause, never neither; one that still has neither at its second stop is
   paused by the hook (a `Paused:` comment and `agent-paused` on its item). The hook also
