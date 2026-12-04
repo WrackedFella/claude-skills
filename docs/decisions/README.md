@@ -18,7 +18,7 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0005](0005-step-11-reviewer.md) | Step 11 stays `devflow:reviewer` | Under re-test (#86) | 2026-11-20 |
 | [D0006](0006-builder-fold.md) | One builder agent carries an item test-first, behind a test guard | Accepted | 2026-11-21 |
 | [D0007](0007-pr-review-critic-on-opus.md) | The PR-review design critic runs on Opus on every tier | Accepted | 2026-11-16 |
-| [D0008](0008-eval-noise-bar.md) | Eval gaps of one run per set are noise | Accepted | 2026-11-18 |
+| [D0008](0008-eval-noise-bar.md) | Eval gaps of one run per set are noise | Accepted (amended by D0081) | 2026-11-18 |
 | [D0009](0009-eval-optimization-done-line.md) | The eval-optimization effort ends with the #86 decision | Accepted | 2026-11-21 |
 | [D0010](0010-evals-gate-before-merge.md) | devflow changes are evaluated before merge, on a change-gated queue | Accepted | 2026-11-21 |
 | [D0011](0011-intent-based-keep-rule.md) | One replay set, two reports, a keep rule fixed by declared intent | Accepted | 2026-11-21 |
@@ -91,3 +91,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0078](0078-an-approving-review-dismisses-the-reviewers-earlier-changes-requests.md) | An approving review dismisses the reviewer's earlier changes requests | Accepted | 2026-12-01 |
 | [D0079](0079-devflow-changes-integrate-on-dev-and-release-in-batches.md) | devflow changes integrate on `dev` and reach `main` in evaluated batches; hotfixes only for live breakage | Accepted | 2026-12-01 |
 | [D0080](0080-agent-comments-never-write-a-literal-claude-mention.md) | Agent comments never write a literal `@claude` mention | Accepted | 2026-12-01 |
+| [D0081](0081-measured-eval-noise-floor.md) | Measured eval noise floor: a standard set detects only pass gaps of 3 of 10 and cost shifts beyond ±13% | Accepted | 2026-12-02 |
