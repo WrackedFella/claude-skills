@@ -97,3 +97,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0082](0082-plugin-eval-is-tested-as-a-unit-tier-before-adoption.md) | `claude plugin eval` is a unit tier for skills the replays never load | Accepted | 2026-12-04 |
 | [D0083](0083-the-unit-eval-runs-on-covered-changes-and-every-release.md) | The unit eval runs on pull requests that touch what it covers, and on every release | Accepted | 2026-12-04 |
 | [D0089](0089-the-step-check-net-covers-every-headless-run-not-only-actions.md) | The `step-check` Stop hook enforces in every headless run, not only in Actions | Accepted | 2026-12-04 |
+| [D0090](0090-post-run-push-and-guard-coverage-from-field-runs.md) | The workflow pushes the work branch after the run, and bash-guard covers the denials field runs still made | Accepted | 2026-12-04 |

@@ -190,7 +190,13 @@ if $hook; then
   if [[ -z $issue && -f ${GITHUB_EVENT_PATH:-} ]]; then
     issue=$(jq -r '(.issue.number // .inputs.issue // empty) | tostring' "$GITHUB_EVENT_PATH" 2>/dev/null || true)
   fi
-  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}"
+  # Which builder modes the briefs carried, so a "missing" report can be checked against what
+  # the matcher saw (the transcript itself is not kept).
+  modes=$(jq -r '[ .[] | select(.type == "assistant") | .message.content[]?
+      | select(.type == "tool_use" and (.name == "Agent" or .name == "Task" or .name == "SendMessage"))
+      | ((.input.prompt // .input.message // "") | tostring | capture("Mode: *(?<m>[A-Za-z-]+)").m? // empty) ]
+    | join(",")' <<<"$messages" 2>/dev/null || true)
+  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}, modes seen: ${modes:-none}"
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.

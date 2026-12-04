@@ -55,3 +55,28 @@ passes
 t "a denial is appended to the hook log"
 log=$(mktemp); guard 'gh auth status' DEVFLOW_HOOK_LOG="$log"
 grep -q 'bash-guard: denied `gh auth status`' "$log" || _fail "not logged: $(cat "$log")"
+
+t "output redirection, cp, mv, rmdir, awk and bash <script> are denied with a replacement"
+guard "sed -n '1,9p' a.rs >> b.rs"; denied; assert_contains "Write tool"
+guard 'echo a > out.txt'; denied
+guard 'cp /tmp/new.rs src/mod.rs'; denied; assert_contains "git mv"
+guard 'mv -f a.rs b.rs'; denied
+guard 'rmdir src/anim'; denied; assert_contains "git does not track"
+guard "awk -F: '\$1>3' a"; denied; assert_contains "Grep tool"
+guard 'bash scripts/check-comment-refs.sh origin/dev'; denied; assert_contains "just recipe"
+
+t "git mv, a /dev/null redirect, a here-string and a quoted > pass"
+guard 'git mv a.rs b.rs'; passes
+guard 'cargo test > /dev/null 2>&1'; passes
+guard 'cargo nextest run 2>&1'; passes
+guard 'git commit -m "mv a to b > c"'; passes
+
+t "a saved tool-result file gets the narrower-output advice, not the Grep tool"
+guard 'grep -c "^x " /home/runner/.claude/projects/-home-runner-work-r/1/tool-results/a.txt'; denied
+assert_contains "narrower selector"; assert_lacks "Grep tool"
+
+t "the guard follows step-check's headless markers"
+run env -u GITHUB_ACTIONS TF_BUILD=True bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-guard" '{"tool_name":"Bash","tool_input":{"command":"gh auth status"}}'
+denied
+run env -u GITHUB_ACTIONS DEVFLOW_HEADLESS=true bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-guard" '{"tool_name":"Bash","tool_input":{"command":"gh auth status"}}'
+denied
