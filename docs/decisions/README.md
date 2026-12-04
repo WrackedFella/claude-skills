@@ -92,3 +92,4 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0079](0079-devflow-changes-integrate-on-dev-and-release-in-batches.md) | devflow changes integrate on `dev` and reach `main` in evaluated batches; hotfixes only for live breakage | Accepted | 2026-12-01 |
 | [D0080](0080-agent-comments-never-write-a-literal-claude-mention.md) | Agent comments never write a literal `@claude` mention | Accepted | 2026-12-01 |
 | [D0081](0081-measured-eval-noise-floor.md) | Measured eval noise floor: a standard set detects only pass gaps of 3 of 10 and cost shifts beyond ±13% | Accepted | 2026-12-02 |
+| [D0082](0082-plugin-eval-is-tested-as-a-unit-tier-before-adoption.md) | `claude plugin eval` is trialled as a unit tier for skills the replays never load | Proposed | 2026-12-04 |
