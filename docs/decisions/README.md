@@ -79,3 +79,14 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0066](0066-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Proposed | 2026-11-30 |
 | [D0067](0067-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Superseded by D0068 | 2026-11-30 |
 | [D0068](0068-progress-dashboard-is-a-pages-snapshot-with-a-json-contract.md) | Work progress is a scheduled JSON snapshot with a Pages view; supersedes D0067 | Proposed | 2026-11-30 |
+| [D0069](0069-eval-sets-are-batched-and-start-in-a-fresh-window.md) | Eval sets test batched changes, bisect only on a regression, and start in a fresh usage window | Accepted | 2026-11-30 |
+| [D0070](0070-eval-queue-picks-the-cheapest-mode-that-answers.md) | The eval queue picks the cheapest replay mode that answers the change's question | Accepted | 2026-11-30 |
+| [D0071](0071-replays-are-graded-deterministically-first.md) | Replays are graded by deterministic checks first; the model review grades only what passes them | Accepted | 2026-11-30 |
+| [D0072](0072-replays-cannot-reach-the-merged-answer.md) | Replays cannot reach the merged answer, and a replay that did is flagged | Accepted | 2026-11-30 |
+| [D0073](0073-builder-cache-rewrites-are-timed-before-any-cost-change.md) | Builder cache rewrites are timed against tool gaps before any cost change is built | Proposed | 2026-12-01 |
+| [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Proposed | 2026-12-01 |
+| [D0075](0075-scoped-loop-and-ranged-reads-queued-after-the-freeze.md) | A scoped test loop and ranged reads in the builder are queued for a standard-tier run after the freeze | Proposed | 2026-12-01 |
+| [D0076](0076-a-red-or-unrun-gate-at-ship-is-a-pause.md) | A red or unrun gate at ship is a pause | Accepted | 2026-12-01 |
+| [D0077](0077-only-a-prompt-that-invokes-orchestrate-makes-a-run-an-orchestrate-run.md) | Only a prompt that invokes orchestrate makes a run an orchestrate run | Accepted | 2026-12-01 |
+| [D0078](0078-an-approving-review-dismisses-the-reviewers-earlier-changes-requests.md) | An approving review dismisses the reviewer's earlier changes requests | Accepted | 2026-12-01 |
+| [D0079](0079-devflow-changes-integrate-on-dev-and-release-in-batches.md) | devflow changes integrate on `dev` and reach `main` in evaluated batches; hotfixes only for live breakage | Accepted | 2026-12-01 |

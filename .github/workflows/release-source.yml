@@ -1,0 +1,31 @@
+# Only a release or a hotfix reaches main (D0079): a PR into main must come from a
+# `release/*` branch (cut by release.yml) or carry the `hotfix` label. Every other devflow
+# change goes into dev. Adding or removing the label re-runs it.
+name: Release source
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  source:
+    name: release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HOTFIX: ${{ contains(github.event.pull_request.labels.*.name, 'hotfix') }}
+        run: |
+          if [[ $HEAD_REF == release/* ]]; then
+            echo "Release branch $HEAD_REF." >>"$GITHUB_STEP_SUMMARY"
+          elif [[ $HOTFIX == true ]]; then
+            echo "Hotfix: merge after CI and a smoke set, then merge the back-merge PR into dev." >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::A PR into main is a release (head release/*) or a hotfix (label hotfix). Retarget this PR to dev, or label it hotfix if it meets D0079's criteria."
+            exit 1
+          fi

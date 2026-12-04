@@ -1,0 +1,49 @@
+# Keeps dev holding everything main has (D0079): after a push to main that brings changes
+# dev lacks (a hotfix), opens a PR from main into dev, to merge with a merge commit the
+# same day. A release merge brings nothing new, so it opens none. Uses RELEASE_TOKEN (see
+# release.yml) so the PR's checks run; without it, it only warns.
+name: Back-merge
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: back-merge
+  cancel-in-progress: false
+
+jobs:
+  back-merge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Open the back-merge PR
+        run: |
+          if ! git fetch --quiet --no-tags origin dev; then
+            echo "No dev branch: nothing to back-merge." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git diff --quiet "$(git merge-base HEAD origin/dev)" HEAD; then
+            echo "dev already has main's changes." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::warning::main has changes dev lacks; set RELEASE_TOKEN or open a PR from main into dev by hand."
+            exit 0
+          fi
+          open=$(gh api "repos/$GH_REPO/pulls?state=open&base=dev&head=$OWNER:main" --jq length)
+          [[ $open == 0 ]] || { echo "A back-merge PR is already open." >>"$GITHUB_STEP_SUMMARY"; exit 0; }
+          url=$(gh api "repos/$GH_REPO/pulls" -f title="chore: back-merge main into dev" -f head=main -f base=dev \
+            -f body="Brings main's hotfix into dev (D0079). Merge with a merge commit, never squash, today." --jq .html_url)
+          echo "Opened $url" >>"$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,42 @@
+# Attribution check on pull requests into dev (D0079): a PR that changes a plugin area
+# names its areas and concerns, and every unreleased change on dev that touched the same
+# area, so one release's eval set can still be bisected to a change (ci/attribution).
+# Editing the PR body re-runs it. A back-merge of main (released changes) passes.
+name: Attribution
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attribution-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  attribution:
+    name: attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          if [[ $HEAD_REF == main ]]; then
+            echo "Back-merge of released changes: nothing to attribute." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s\n' "$BODY" >"$RUNNER_TEMP/body.md"
+          git fetch --quiet --no-tags origin main dev
+          ci/attribution origin/main origin/dev "$HEAD_SHA" "$RUNNER_TEMP/body.md" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
