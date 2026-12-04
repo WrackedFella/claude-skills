@@ -344,3 +344,10 @@ assert_rc 3
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/prreview.jsonl" true)"
 assert_rc 0
 [[ ! -s $GH_LOG ]] || _fail "gh called: $(cat "$GH_LOG")"
+
+t "the hook log names the builder modes the briefs carried"
+export DEVFLOW_HOOK_LOG="$dir/modes.log"; : >"$DEVFLOW_HOOK_LOG"
+{ user "/devflow:orchestrate 3 gate=glue"; agent design-critic; agent builder "Mode: tests"; agent builder "Mode:implement"; } >"$dir/modes.jsonl"
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/modes.jsonl")"
+grep -q 'modes seen: tests,implement' "$DEVFLOW_HOOK_LOG" || _fail "no modes: $(cat "$DEVFLOW_HOOK_LOG")"
+unset DEVFLOW_HOOK_LOG
