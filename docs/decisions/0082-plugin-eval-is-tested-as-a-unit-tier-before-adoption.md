@@ -54,7 +54,7 @@
   - A `gh` stand-in goes in `$HOME/.nix-profile/bin` from the scaffold script (the only run-home directory on `PATH`).
   - In this root cloud container the shell sandbox is read-only everywhere, against the docs (S80), so `scripts/card` (`mktemp`) fails; the copy under test gets a stub. Unverified on a GitHub runner or a laptop.
   - Hooks, `${CLAUDE_PLUGIN_ROOT}` scripts and plugin-agent dispatch (`devflow:design-critic`) all work.
-- **P1/P2 (clean `main`, 10 cases, 3 runs each, twice):** 59 of 60 runs score 1.0. The one miss repeats on one wording grader (`wiki-noop`), a false alarm in the case, not the plugin. Spread between the two sets: at most 0.11 a case, inside the 0.2 bar. The suite is at ceiling, so it detects only breaks, not slow drift.
+- **P1/P2 (clean `main`, 10 cases, 3 runs each, twice):** 57 of 60 runs score 1.0. All three misses are one wording grader (`wiki-noop`), a false alarm in the case, not the plugin. Spread between the two sets: at most 0.11 a case, inside the 0.2 bar. The suite is at ceiling, so it detects only breaks, not slow drift.
 - **P3 (7 seeds, 5 runs each):**
 
   | Seed (what was restored) | Case | Runs failing | Note |
