@@ -1,6 +1,6 @@
 # D0040 Measure cache misses and tool-result bytes per tool before any new cut
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-11-27; implemented by moho #1099.
 - **Decision:** The run record gains three fields, all from data the run already produces, with no model call:
   - **Cache split:** per model and agent, `cache_creation` by TTL (`ephemeral_5m`, `ephemeral_1h`) from the execution log, and the count of mid-conversation calls whose cache write exceeds 20k tokens (a cache miss).
   - **Tool bytes:** tool-result bytes per tool name and step, read from the execution log (amended 2026-11-27: the log already keys every tool result to its call and step, so no `PostToolUse` hook is needed; moho PR #1099). Also the size of each subagent's returned report.

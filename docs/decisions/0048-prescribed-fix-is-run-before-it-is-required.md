@@ -1,6 +1,6 @@
 # D0048 A review's prescribed fix is run against the PR's tests before it is required
 
-- **Status:** Proposed, 2026-11-28.
+- **Status:** Accepted, 2026-11-28; implemented by claude-skills #146.
 - **Decision:** For each confirmed blocker whose expected fix changes code, `devflow:refuter` mode `fix` applies it in a clean worktree and runs the touched module's tests. `FIX BREAKS <test>` makes the blocker `needs-decision` (route human). `respond` runs the same check before applying a prescribed fix and declines one that breaks a test.
 - **Why:**
   - **Observed.** moho #1144 (ENG-F18-25): the review's expected fix contradicted a challenge test the same run had written (Engine relay of 2026-11-28; run-1144 notes, not in a repository). The fix loop would apply it and go red, or edit the test.
