@@ -1,6 +1,6 @@
 # D0067 Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show
 
-- **Status:** Proposed, 2026-11-30.
+- **Status:** Superseded by D0068, 2026-11-30.
 - **Decision:**
   - The progress dashboard is separate from the spend dashboard: different sources (board, issues, PRs, labels versus run telemetry), cadence and readers.
   - Step 1, no code: saved views on the existing board. A status board by `Status`; a table filtered to the pause and flag labels (`agent-paused`, `needs-human`); a view of open agent PRs; and the Project's Insights charts (burn-up, items by Status over time).

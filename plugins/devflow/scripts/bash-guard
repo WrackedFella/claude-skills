@@ -46,6 +46,8 @@ if [[ -z $reason ]]; then
         break
       fi
     done
+  elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]] && $first == *@claude* ]]; then
+    reason="Do not write the literal @claude in a comment, review or reply: the claude-comment workflow starts a run on it. Say \"a mention of Claude\" instead."
   elif [[ $first =~ ^cd[[:space:]] && $first =~ (\;|\&\&) ]]; then
     reason="Do not chain commands behind cd: the shell already starts in the working directory. Issue one command per Bash call."
   fi
