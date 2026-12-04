@@ -77,7 +77,8 @@ status `Superseded by DNNNN`; the replacement links back.
 | [D0064](0064-path-settings-and-comment-references-are-checked.md) | Path settings and comment references are checked by scripts, not prose | Proposed | 2026-11-30 |
 | [D0065](0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) | A setup skill writes devflow's baseline into a repository, and the gate runs at Stop | Proposed | 2026-11-30 |
 | [D0066](0066-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Proposed | 2026-11-30 |
-| [D0067](0067-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Proposed | 2026-11-30 |
+| [D0067](0067-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Superseded by D0068 | 2026-11-30 |
+| [D0068](0068-progress-dashboard-is-a-pages-snapshot-with-a-json-contract.md) | Work progress is a scheduled JSON snapshot with a Pages view; supersedes D0067 | Proposed | 2026-11-30 |
 | [D0069](0069-eval-sets-are-batched-and-start-in-a-fresh-window.md) | Eval sets test batched changes, bisect only on a regression, and start in a fresh usage window | Accepted | 2026-11-30 |
 | [D0070](0070-eval-queue-picks-the-cheapest-mode-that-answers.md) | The eval queue picks the cheapest replay mode that answers the change's question | Accepted | 2026-11-30 |
 | [D0071](0071-replays-are-graded-deterministically-first.md) | Replays are graded by deterministic checks first; the model review grades only what passes them | Accepted | 2026-11-30 |
