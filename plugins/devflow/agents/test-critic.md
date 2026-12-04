@@ -95,11 +95,16 @@ After the verdicts, list only gaps that matter:
 - Boundaries and invalid input the criteria imply (empty, zero, max, duplicate,
   ordering, error paths) that no test covers. Prefer one parameterized test over
   several copies, and don't ask for cases the spec doesn't imply.
+- Error paths whose failure would pass silently (a swallowed error, a default
+  returned in its place, a missing negative case for validation), and concurrent or
+  async behavior the spec names.
 - Tests that fail for the wrong reason (compile error, typo, missing fixture), or
   that pass against the not-implemented stub (Rust `todo!()`, C#
   `NotImplementedException`).
 - Criteria too ambiguous to test; say what must be decided.
 
-No style preferences, no praise, no new feature ideas. Cite `file:line` per finding.
+Order gaps by what breaks if the behavior regresses: data loss or a security hole,
+then a user-visible error, then an edge case. Leave out gaps a better test already
+covers. No style preferences, no praise, no new feature ideas. Cite `file:line` per finding.
 End with counts (KEEP / STRENGTHEN / MERGE / REMOVE / gaps). If nothing material
 remains, say exactly that.

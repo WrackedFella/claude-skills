@@ -142,7 +142,7 @@ A pause is for a decision only a person can make. It is not a way to skip a fail
 
 Source: the [ADO automation proposal](https://github.com/WrackedFella/claude-skills/pull/24)
 (`docs/proposals/azure-devops-automation.md`, sections 2 and 5), taken as written. **Every
-Azure DevOps command is Unverified** until DNET-F2-03 runs it against a real organization;
+Azure DevOps command is Unverified** until it has run against a real organization;
 a command that fails there becomes "manual" with the reason.
 
 - Commands use the `azure-devops` extension of `az` (set `az devops configure` defaults or

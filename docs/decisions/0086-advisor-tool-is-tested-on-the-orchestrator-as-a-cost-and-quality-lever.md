@@ -1,7 +1,7 @@
 # D0086 The advisor tool is tested on the orchestrator as a cost and quality lever
 
-- **Status:** Proposed, 2026-12-04; needs Justin's go-ahead (eval spend, a run-option change).
-- **Decision:** One replay set, `eval:standard`, compares the orchestrator on Sonnet with no advisor against Sonnet with an Opus advisor (`--advisor`), builder unchanged. The advisor is adopted only if pass count is not lower and either cost is not higher or defect rejects fall. It is not tried on `pr-review`.
+- **Status:** Planned, 2026-12-04 (Justin: test it in eval). Runs in the next release's eval set; moho `_todo/WORKFLOW.md` Todo carries the item.
+- **Decision:** After the release set is scored, one extra replay set, `eval:standard`, compares the orchestrator on Sonnet with no advisor against Sonnet with an Opus advisor (`--advisor`), builder unchanged. The advisor is adopted only if pass count is not lower and either cost is not higher or defect rejects fall. It is not tried on `pr-review`.
 - **Why:**
   - **It targets the known failure.** The orchestrator skipped mandatory steps on Sonnet (D0002, 3/18 compliant) and was cured by a hook; the advisor is called "before declaring a task complete" and receives the whole conversation (S87), a cheaper check than D0003's rejected Opus orchestrator (7(-8)/20 passes at 2.4x cost).
   - **It leaves roles alone.** Same skills, hooks and gates; one launch flag.
