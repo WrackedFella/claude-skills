@@ -23,8 +23,8 @@ task:
 - A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* section; the run
   ends when you stop.
 - Every numbered step runs unless its own text exempts the item (gate class, a project
-  setting, a pause). Small size is not an exemption: a one-line change still gets its
-  challenge round, `/simplify`, comment audit and independent review. In Actions a Stop
+  setting, a pause, a refactor item). Small size is not an exemption: a one-line change still gets its
+  challenge round, `/simplify`, comment audit and independent review. In a headless run a Stop
   hook (`scripts/step-check`) blocks the first stop of a run that skipped one. A run ends with
   an open PR or a pause, never neither; one that still has neither at its second stop is
   paused by the hook (a `Paused:` comment and `agent-paused` on its item). The hook also
@@ -108,7 +108,7 @@ code in the project's language (Rust: `'#\[cfg\(test\)\]'`), and the project's t
 globs (Rust: `'**/tests/**' '**/benches/**'`). A non-zero exit means existing test code
 was removed or rewritten: restore it (`git checkout <step 2 test commit> -- <file>` for a
 whole file, or by hand for the reported lines), re-brief the agent with the guard output,
-and never accept the change. Added tests pass the guard.
+and never accept the change. Added tests pass the guard. A refactor item uses `--base <base commit> --moves` instead (*Refactor items*).
 
 ## Bash commands
 
@@ -196,6 +196,29 @@ When the tech spec's footprint marks two or more parts, the item is built in par
 instead: `devflow:test-writer` writes the tests, `devflow:implementer` builds each part
 (`${CLAUDE_SKILL_DIR}/parallel-parts.md`), and in every later step the test-writer takes
 each test brief and the implementer each code brief, in the same modes.
+
+## Refactor items
+
+An item whose board header has `kind=refactor` (`<!-- board: gate=glue; eligible=yes; kind=refactor -->`)
+moves or splits code and adds no behavior, so it has no failing test to write and nothing new to
+challenge. Only a person sets the kind, at card review: you never add or edit `kind=` in an item's
+header, and the kind is read from the item as you first fetched it. For such an item steps 2, 3
+and 4 are replaced by one:
+
+- **Baseline:** run the gate on the base commit before any change. It must be green; if it is
+  not, pause. Record the base commit's SHA.
+- **Refactor:** start the builder with `Mode: refactor`, the tech spec and `Standards:` line.
+  It changes structure only: no new behavior, no new test, no edited expectation. Run the gate
+  after it; commit (`refactor(scope): ...`) and push. Several rounds are fine, each its own commit.
+- **Behavior guard:** run `${CLAUDE_PLUGIN_ROOT}/scripts/test-guard --base <base commit> --moves`
+  with the test guard's `--marker` and globs, after the last change. A test that moved keeps
+  its lines, so it passes; a test deleted, weakened or rewritten does not. A non-zero exit means
+  the refactor changed what a test checks: restore it, re-brief the builder with the output, never
+  accept the change. Report the gate's passing-test count before and after; it must not fall.
+
+Steps 5 to 12 run as written, mutation testing included: surviving mutants go to the builder
+(`Mode: challenge`) as for any item, which adds tests, and the guard allows added tests. If the
+refactor turns out to need a behavior change, pause and ask rather than make it.
 
 ## 2. Failing tests
 
