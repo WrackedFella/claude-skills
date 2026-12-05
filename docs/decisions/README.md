@@ -96,6 +96,11 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0081](0081-measured-eval-noise-floor.md) | Measured eval noise floor: a standard set detects only pass gaps of 3 of 10 and cost shifts beyond ±13% | Accepted | 2026-12-02 |
 | [D0082](0082-plugin-eval-is-tested-as-a-unit-tier-before-adoption.md) | `claude plugin eval` is a unit tier for skills the replays never load | Accepted | 2026-12-04 |
 | [D0083](0083-the-unit-eval-runs-on-covered-changes-and-every-release.md) | The unit eval runs on pull requests that touch what it covers, and on every release | Accepted | 2026-12-04 |
+| [D0084](0084-anthropic-builtins-are-called-or-mined-never-swapped-for-a-gated-role.md) | Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role | Proposed | 2026-12-04 |
+| [D0085](0085-prompt-audit-and-skill-doctor-run-once-on-the-plugin.md) | `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step | Done (trial) | 2026-12-04 |
+| [D0086](0086-advisor-tool-is-tested-on-the-orchestrator-as-a-cost-and-quality-lever.md) | The advisor tool is tested on the orchestrator as a cost and quality lever | Planned | 2026-12-04 |
+| [D0087](0087-review-toolkit-rubrics-are-mined-into-test-critic-first.md) | `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait | Proposed | 2026-12-04 |
+| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Proposed | 2026-12-04 |
 | [D0089](0089-the-step-check-net-covers-every-headless-run-not-only-actions.md) | The `step-check` Stop hook enforces in every headless run, not only in Actions | Accepted | 2026-12-04 |
 | [D0090](0090-post-run-push-and-guard-coverage-from-field-runs.md) | The workflow pushes the work branch after the run, and bash-guard covers the denials field runs still made | Accepted | 2026-12-04 |
 | [D0091](0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) | A refactor item swaps the red-green steps for a behavior guard; only a person sets the kind | Accepted | 2026-12-04 |
