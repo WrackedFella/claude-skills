@@ -351,3 +351,48 @@ export DEVFLOW_HOOK_LOG="$dir/modes.log"; : >"$DEVFLOW_HOOK_LOG"
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/modes.jsonl")"
 grep -q 'modes seen: tests,implement' "$DEVFLOW_HOOK_LOG" || _fail "no modes: $(cat "$DEVFLOW_HOOK_LOG")"
 unset DEVFLOW_HOOK_LOG
+
+refactor_run() { # header kind line, then the steps of a refactor item
+  user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes; kind=refactor -->"
+  agent design-critic "Mode: intake"
+  agent design-critic "Mode: intake"
+  agree
+  agent builder "Mode: refactor"
+  skill simplify
+  bash_call '${CLAUDE_PLUGIN_ROOT}/scripts/test-guard --base abc123 --moves --marker x'
+  bash_call "just mutants"
+  skill devflow:comment-audit
+  skill devflow:wiki
+  agent reviewer; ship
+  say "Done."
+}
+
+t "a refactor item needs a builder refactor call and a test guard, not tests, implement or challenge"
+refactor_run >"$dir/refactor.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/refactor.jsonl"
+assert_rc 0
+assert_json .missing '[]'
+assert_json .kind '"refactor"'
+
+t "a refactor item without the test guard is missing it"
+refactor_run | grep -v 'test-guard' >"$dir/refactor-noguard.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/refactor-noguard.jsonl"
+assert_rc 1
+assert_json .missing '["guard"]'
+
+t "a refactor item that never ran the refactor builder is missing it"
+refactor_run | grep -v 'Mode: refactor' >"$dir/refactor-nobuilder.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/refactor-nobuilder.jsonl"
+assert_json '.missing | index("refactor") != null' 'true'
+
+t "an item without the header kind still owes tests, implement and challenge, however the run labels itself"
+full_run | sed 's/"prompt":"challenge"/"prompt":"Mode: refactor"/' | grep -v '"subagent_type":"devflow:implementer"' >"$dir/selflabel.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/selflabel.jsonl"
+assert_rc 1
+assert_json .kind '"standard"'
+assert_json '.missing | index("implement") != null' 'true'
+
+t "a kind=refactor that first appears after the item was read does not change the kind"
+{ user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes -->"; user 'comment: <!-- board: gate=glue; kind=refactor -->'; agent design-critic; } >"$dir/late-kind.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/late-kind.jsonl"
+assert_json .kind '"standard"'

@@ -80,3 +80,7 @@ run env -u GITHUB_ACTIONS TF_BUILD=True bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-
 denied
 run env -u GITHUB_ACTIONS DEVFLOW_HEADLESS=true bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-guard" '{"tool_name":"Bash","tool_input":{"command":"gh auth status"}}'
 denied
+
+t "a gh command that writes the refactor kind into an item is denied"
+guard 'gh issue edit 12 --body "<!-- board: gate=glue; kind=refactor -->"'; denied; assert_contains "card review"
+guard 'gh issue edit 12 --add-label agent-ready'; passes
