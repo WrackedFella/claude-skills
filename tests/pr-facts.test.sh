@@ -366,13 +366,25 @@ t "DEVFLOW_SHARDED_REVIEW=on overrides the setting"
 DEVFLOW_SHARDED_REVIEW=on run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
 assert_json '[.sharded, (.shards | length), .signoff_triggers]' '[true,2,[]]'
 
-t "a lone file over the limit, or a diff over 3000 lines, stays a person's even sharded"
+t "a file over the limit is cut into head-side line ranges that share the limit"
 setup
 ISSUE_BODY='gate=glue'
 printf -- '- **Sharded review:** on\n' >>CLAUDE.md
 base=$(commit settings)
 shard_files crate_a 500
 head=$(commit one)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, .signoff_triggers, [.shards[] | [.lines, .files]]]' '[true,[],[[400,["crate_a/f.rs#1-400"]],[100,["crate_a/f.rs#401-500"]]]]'
+
+t "a deleted file over the limit cannot be ranged, and a diff over 3000 lines stays a person's even sharded"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+shard_files crate_a 500
+base=$(commit settings)
+git rm -q crate_a/f.rs
+head=$(commit drop)
 use_gh_stub
 run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
 assert_json '[.sharded, .shards]' '[false,[]]'
@@ -382,6 +394,20 @@ for c in a b c d e f g h i j k l m n o p q; do shard_files "crate_$c" 250; done
 head=$(commit huge)
 run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
 assert_contains "sharded review covers at most 3000"
+
+t "only a file over the limit is ranged; a small edit to a big file stays whole"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+mkdir -p crate_a
+for ((i = 1; i <= 2000; i++)); do echo "line $i"; done >crate_a/f.rs
+base=$(commit settings)
+for ((i = 1; i <= 500; i++)); do echo "new $i"; done >crate_a/g.rs
+sed -i '1000a inserted' crate_a/f.rs
+head=$(commit mixed)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, [.shards[] | .files]]' '[true,[["crate_a/f.rs"],["crate_a/g.rs#1-400"],["crate_a/g.rs#401-500"]]]'
 
 t "a directory over the limit splits one level further"
 setup

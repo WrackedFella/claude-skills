@@ -47,7 +47,8 @@
 #   sharded, shards: when the diff is over the size limit and the project's `Sharded review`
 #         setting is `on`, a diff the shards cover (each at most SIZE_LIMIT source lines, the
 #         whole at most SHARD_CEILING) raises no size trigger; the skill reviews it per shard
-#         (`sharded` true, `shards` [{id, lines, files}]). Otherwise `shards` is [] and the
+#         (`sharded` true, `shards` [{id, lines, files}]; a file over the limit on its own is
+#         cut into head-side line ranges, listed as `path#from-to`). Otherwise `shards` is [] and the
 #         size trigger stands. DEVFLOW_SHARDED_REVIEW=on|off overrides the setting (evals).
 #   dep_exempt: lockfile and manifest paths a Cargo change left out of the dependency trigger
 #         because Cargo.lock gained no package from a registry or git source.
@@ -154,6 +155,33 @@ lock_new_external() {
   lock_external <"$tmp/lock.base" >"$tmp/lock.base.ext"
   lock_external <"$tmp/lock.head" >"$tmp/lock.head.ext"
   comm -13 "$tmp/lock.base.ext" "$tmp/lock.head.ext"
+}
+
+# The pieces of one file's diff, each at most `limit` changed lines, as `weight<TAB>path#from-to`
+# (head-side line range). Hunks are packed in order; one hunk over the limit is cut into
+# ranges of the head side sized so that its additions and deletions together stay near it.
+# Prints nothing when the file has no head-side lines to range (a deleted file).
+file_pieces() {
+  local base=$1 head=$2 path=$3 limit=$4
+  git diff -U0 --no-color "$base" "$head" -- "$path" | awk -v path="$path" -v limit="$limit" '
+    function flush() { if (w > 0) { printf "%d\t%s#%d-%d\n", w, path, from, to }; w = 0 }
+    /^@@ / {
+      split($2, o, ","); split($3, n, ",")
+      b = (o[2] == "") ? 1 : o[2] + 0; c = substr(n[1], 2) + 0; d = (n[2] == "") ? 1 : n[2] + 0
+      if (d == 0) next
+      hw = b + d
+      if (hw > limit) {
+        flush()
+        step = int(limit * d / hw); if (step < 1) step = 1
+        for (s = c; s < c + d; s += step) { e = s + step - 1; if (e > c + d - 1) e = c + d - 1
+          printf "%d\t%s#%d-%d\n", int((e - s + 1) * hw / d), path, s, e }
+        next
+      }
+      if (w + hw > limit) flush()
+      if (w == 0) from = c
+      to = c + d - 1; w += hw
+    }
+    END { flush() }'
 }
 
 # Shards of a diff: jq over [{p: path, l: source lines}], limit as $limit. Files group by
@@ -442,7 +470,17 @@ sharded_setting=${DEVFLOW_SHARDED_REVIEW:-${sharded_setting:-off}}
 if ((changed_lines > size_limit)); then
   size_msg="$changed_lines changed lines, over $size_limit excluding lockfiles and tests"
   if [[ $sharded_setting == on ]]; then
-    shards=$(jq -Rn --argjson limit "$SIZE_LIMIT" '[inputs | split("\t") | {l: (.[0] | tonumber), p: .[1]}] as $files | '"$SHARD_JQ" <"$tmp/counted")
+    # A file over the limit on its own is cut into line ranges (`path#from-to`) so it can share
+    # the limit like any other part.
+    : >"$tmp/pieces"
+    while IFS=$'\t' read -r w path; do
+      if ((w > SIZE_LIMIT)) && file_pieces "$base_sha" "$head_sha" "$path" "$SIZE_LIMIT" >"$tmp/file.pieces" && [[ -s $tmp/file.pieces ]]; then
+        cat "$tmp/file.pieces" >>"$tmp/pieces"
+      else
+        printf '%s\t%s\n' "$w" "$path" >>"$tmp/pieces"
+      fi
+    done <"$tmp/counted"
+    shards=$(jq -Rn --argjson limit "$SIZE_LIMIT" '[inputs | split("\t") | {l: (.[0] | tonumber), p: .[1]}] as $files | '"$SHARD_JQ" <"$tmp/pieces")
     if ((changed_lines > SHARD_CEILING)); then
       size_msg+="; sharded review covers at most $SHARD_CEILING"
     elif jq -e 'any(.[]; .oversize)' <<<"$shards" >/dev/null; then
