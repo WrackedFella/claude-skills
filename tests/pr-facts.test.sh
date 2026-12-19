@@ -266,3 +266,156 @@ head=$(commit change)
 use_gh_stub
 run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
 assert_json .security_hits '[]'
+
+t "an append-only gate list that only gained lines raises no config trigger"
+setup
+ISSUE_BODY='gate=glue'
+mkdir -p scripts
+printf 'a.rs\n' >scripts/sim-math.txt
+printf -- '- **Append-only paths:** `scripts/sim-math.txt`\n' >>CLAUDE.md
+base=$(commit settings)
+printf 'b.rs\n' >>scripts/sim-math.txt
+head=$(commit add)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.signoff_triggers, .append_only_ok]' '[[],["scripts/sim-math.txt"]]'
+
+t "a deletion from an append-only gate list, or another script, is still a config trigger"
+setup
+ISSUE_BODY='gate=glue'
+mkdir -p scripts
+printf 'a.rs\nb.rs\n' >scripts/sim-math.txt
+printf -- '- **Append-only paths:** `scripts/sim-math.txt`\n' >>CLAUDE.md
+base=$(commit settings)
+printf 'a.rs\n' >scripts/sim-math.txt
+head=$(commit drop)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '.signoff_triggers | length' '1'
+assert_contains "configuration changed: scripts/sim-math.txt"
+git checkout -q "$base"
+printf 'a.rs\nb.rs\nc.rs\n' >scripts/sim-math.txt
+echo x >scripts/other.sh
+head=$(commit add-and-script)
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_contains "configuration changed: scripts/other.sh"
+assert_json '.append_only_ok' '["scripts/sim-math.txt"]'
+
+lock_pkg() { printf '[[package]]\nname = "%s"\nversion = "%s"\n' "$1" "$2"; [[ -z ${3:-} ]] || printf 'source = "%s"\n' "$3"; printf '\n'; }
+REG='registry+https://github.com/rust-lang/crates.io-index'
+
+t "a Cargo change that adds no registry or git package raises no dependency trigger"
+setup
+ISSUE_BODY='gate=glue'
+{ lock_pkg serde 1.0.0 "$REG"; lock_pkg app 0.1.0; } >Cargo.lock
+printf '[package]\nname = "app"\n' >Cargo.toml
+base=$(commit lock)
+{ lock_pkg serde 1.0.0 "$REG"; lock_pkg app 0.1.0; lock_pkg core 0.1.0; } >Cargo.lock
+printf '[package]\nname = "app"\n[dev-dependencies]\nserde = "1"\n' >Cargo.toml
+head=$(commit internal)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.signoff_triggers, .dep_exempt]' '[[],["Cargo.lock","Cargo.toml"]]'
+
+t "a new registry package, a bumped version or a Cargo.toml-only change keeps the dependency trigger"
+setup
+ISSUE_BODY='gate=glue'
+{ lock_pkg serde 1.0.0 "$REG"; lock_pkg app 0.1.0; } >Cargo.lock
+printf '[package]\nname = "app"\n' >Cargo.toml
+base=$(commit lock)
+{ lock_pkg serde 1.0.0 "$REG"; lock_pkg evil 0.1.0 "$REG"; lock_pkg app 0.1.0; } >Cargo.lock
+head=$(commit new)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_contains "dependencies or licenses changed: Cargo.lock"
+git checkout -q "$base"
+{ lock_pkg serde 1.0.1 "$REG"; lock_pkg app 0.1.0; } >Cargo.lock
+head=$(commit bump)
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_contains "dependencies or licenses changed: Cargo.lock"
+git checkout -q "$base"
+printf '[package]\nname = "app"\n# x\n' >Cargo.toml
+head=$(commit manifest)
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_contains "dependencies or licenses changed: Cargo.toml"
+
+shard_files() { local d=$1 n=$2 i; mkdir -p "$d"; for ((i = 0; i < n; i++)); do echo "line $i"; done >"$d/f.rs"; }
+
+t "Sharded review on: a diff in shards of at most 400 lines raises no size trigger"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+base=$(commit settings)
+shard_files crate_a 300; shard_files crate_b 300; shard_files crate_c 100
+head=$(commit big)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.signoff_triggers, .sharded, [.shards[] | [.id, .lines, .files]]]' '[[],true,[["S1",300,["crate_a/f.rs"]],["S2",400,["crate_b/f.rs","crate_c/f.rs"]]]]'
+
+t "Sharded review off or unset keeps the size trigger and lists no shards"
+setup
+ISSUE_BODY='gate=glue'
+shard_files crate_a 300; shard_files crate_b 300
+head=$(commit big)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, .shards]' '[false,[]]'
+assert_contains "600 changed lines, over 400"
+
+t "DEVFLOW_SHARDED_REVIEW=on overrides the setting"
+DEVFLOW_SHARDED_REVIEW=on run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, (.shards | length), .signoff_triggers]' '[true,2,[]]'
+
+t "a file over the limit is cut into head-side line ranges that share the limit"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+base=$(commit settings)
+shard_files crate_a 500
+head=$(commit one)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, .signoff_triggers, [.shards[] | [.lines, .files]]]' '[true,[],[[400,["crate_a/f.rs#1-400"]],[100,["crate_a/f.rs#401-500"]]]]'
+
+t "a deleted file over the limit cannot be ranged, and a diff over 3000 lines stays a person's even sharded"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+shard_files crate_a 500
+base=$(commit settings)
+git rm -q crate_a/f.rs
+head=$(commit drop)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, .shards]' '[false,[]]'
+assert_contains "a shard cannot be split under 400: crate_a/f.rs"
+git checkout -q "$base"
+for c in a b c d e f g h i j k l m n o p q; do shard_files "crate_$c" 250; done
+head=$(commit huge)
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_contains "sharded review covers at most 3000"
+
+t "only a file over the limit is ranged; a small edit to a big file stays whole"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+mkdir -p crate_a
+for ((i = 1; i <= 2000; i++)); do echo "line $i"; done >crate_a/f.rs
+base=$(commit settings)
+for ((i = 1; i <= 500; i++)); do echo "new $i"; done >crate_a/g.rs
+sed -i '1000a inserted' crate_a/f.rs
+head=$(commit mixed)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, [.shards[] | .files]]' '[true,[["crate_a/f.rs"],["crate_a/g.rs#1-400"],["crate_a/g.rs#401-500"]]]'
+
+t "a directory over the limit splits one level further"
+setup
+ISSUE_BODY='gate=glue'
+printf -- '- **Sharded review:** on\n' >>CLAUDE.md
+base=$(commit settings)
+shard_files crate/src/sim 300; shard_files crate/src/ui 300
+head=$(commit nested)
+use_gh_stub
+run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
+assert_json '[.sharded, [.shards[] | .files]]' '[true,[["crate/src/sim/f.rs"],["crate/src/ui/f.rs"]]]'
