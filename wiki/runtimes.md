@@ -62,7 +62,7 @@ A runner (for example `claude-code-action`) reacts to a label and invokes a skil
 - **Long reviews.** App installation tokens last an hour. Run `pr-review` with `--out <file> --write-only`, then post with `scripts/pr-post <pr> <file>` in a step whose token was created just before it; `pr-post` skips a head that moved and labels `needs-human` for `Route: human`.
 - Workflow file edits need a human merge.
 - Under `Card review: required`, a human applies `agent-ready` to each card; under
-  `not required`, the Tech Lead, `refine` and `publish` apply it to cards that pass the promotion checks and the runner
+  `not required` (or `domain`, for glue cards), the Tech Lead, `refine` and `publish` apply it to cards that pass the promotion checks and the runner
   dispatches a run per card.
 
 ## Status automation

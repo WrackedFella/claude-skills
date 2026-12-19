@@ -68,7 +68,7 @@ Planning detail: [Planning](planning.md). Pipeline detail: [Orchestration](orche
 | Point | Setting | Values | Effect when relaxed |
 |---|---|---|---|
 | Feature approval | none | always human | n/a |
-| Card review | `Card review` | `required` (default), `not required` | BA and Tech Lead publish cards themselves; the Tech Lead, `refine` and `publish` label cards that pass the [promotion checks](planning.md#6-promotion) `agent-ready` |
+| Card review | `Card review` | `required` (default), `domain`, `not required` | BA and Tech Lead publish cards themselves; the Tech Lead, `refine` and `publish` label cards that pass the [promotion checks](planning.md#6-promotion) `agent-ready`. `domain`: only cards that count as glue (gate class `glue`, no Footprint path under a domain glob) are labeled; domain cards wait for a person |
 | Domain-test review | `Domain-test review` | `required` (default), `agent`, `not required` | `agent`: `test-critic` reviews tests, no pause. `not required`: continue and flag the tests in the PR |
 | PR approval | `PR approval` | `off` (default), `agent` | `agent`: a `pr-review` verdict of `approve` with `Sign-off: agent` is submitted as a forge approval; the human merges on it instead of reading the diff. Needs a base branch that dismisses stale approvals on push. `Sign-off: human` and `Route: human` still go to a person |
 | PR merge | project setting (`PR_AUTOMERGE` in moho) | human by default; `main` promotions always human | The project's PR review workflow merges an eligible agent PR pinned to the reviewed SHA |
