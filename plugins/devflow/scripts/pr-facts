@@ -160,6 +160,7 @@ lock_new_external() {
 # directory; a directory over the limit splits one path level further; neighbouring small
 # groups share a shard while the sum stays within the limit. A lone file over the limit is
 # its own shard, marked oversize.
+# shellcheck disable=SC2016 # jq source, not shell
 SHARD_JQ='
   def comps: (.p | split("/"));
   def key($d): (comps[0:$d + 1] | join("/"));
@@ -436,7 +437,7 @@ if [[ $tier == light ]] && jq -e '.gate.state == "passed" and .mutation.state ==
   size_limit=$SIZE_CEILING
 fi
 sharded=false shards='[]'
-sharded_setting=$(grep -m1 -iE '^[[:space:]]*[-*]?[[:space:]]*[^[:alnum:]]{0,3}Sharded review[^[:alnum:]]{0,3}:' "$claude_md" | sed -E 's/^[^:]*:[^[:alnum:]]*([[:alnum:]]+).*/\1/' | tr 'A-Z' 'a-z' || true)
+sharded_setting=$(grep -m1 -iE '^[[:space:]]*[-*]?[[:space:]]*[^[:alnum:]]{0,3}Sharded review[^[:alnum:]]{0,3}:' "$claude_md" | sed -E 's/^[^:]*:[^[:alnum:]]*([[:alnum:]]+).*/\1/' | tr '[:upper:]' '[:lower:]' || true)
 sharded_setting=${DEVFLOW_SHARDED_REVIEW:-${sharded_setting:-off}}
 if ((changed_lines > size_limit)); then
   size_msg="$changed_lines changed lines, over $size_limit excluding lockfiles and tests"
