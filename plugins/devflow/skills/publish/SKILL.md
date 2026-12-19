@@ -13,7 +13,7 @@ card's spec.
    planning standards it names (card template, issue body rules, ID format, labels).
 2. Find drafts: cards whose header has `Status: Draft` and no `**Issue:**` link,
    limited to `$cards` when given. Confirm each is approved: `Card review: not
-   required`, or the user says so (ask once, listing the drafts; in a headless run, file
+   required`, or `domain` for a card that counts as glue (see Promotion), or the user says so (ask once, listing the drafts; in a headless run, file
    none and report).
 3. When a board is configured, run `${CLAUDE_PLUGIN_ROOT}/scripts/board probe <owner>
    <number>` first. On exit 5, stop and report that this session cannot reach the board
@@ -33,6 +33,6 @@ card's spec.
      `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Add dependency* operation, so the queue does not start it first.
    - Set the card header's `Issue` link and status per the planning standards, and add
      the card to the feature's item table.
-5. With `Card review: not required`, apply the tech-lead's **Promotion** checks to each filed card and add the promotion label it names (`Queue label` when set, else `agent-ready`; the *Add label* operation) to those that pass. With `required`, apply none.
+5. With `Card review: not required` (or `domain`, for cards that count as glue), apply the tech-lead's **Promotion** checks to each filed card and add the promotion label it names (`Queue label` when set, else `agent-ready`; the *Add label* operation) to those that pass. With `required`, or a `domain` card, apply none.
 6. Report each card as `ID → #n`, whether it was promoted (or the failed check), and anything left unfiled with the reason. Don't
    commit; leave that to `/devflow:ship` or the user.
