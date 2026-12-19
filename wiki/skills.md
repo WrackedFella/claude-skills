@@ -81,7 +81,7 @@ for drafts a board-less cloud thread left behind. Never edits a card's spec.
 
 1. Read `CLAUDE.md` and the planning standards it names.
 2. Find drafts, limited to the given card IDs. Each must be approved: `Card review: not
-   required`, or the user says so. A headless run files none and reports.
+   required`, `domain` for a glue card, or the user says so. A headless run files none and reports.
 3. With a board, `board probe` first; exit 5 stops the run.
 4. Per approved draft, in dependency order: write the body per the Tech Lead's Published
    issues rules, run `scripts/card publish` with the header's labels and board fields
