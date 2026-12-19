@@ -436,7 +436,7 @@ if [[ $tier == light ]] && jq -e '.gate.state == "passed" and .mutation.state ==
   size_limit=$SIZE_CEILING
 fi
 sharded=false shards='[]'
-sharded_setting=$(grep -m1 -iE '^[[:space:]]*[-*]?[[:space:]]*[^[:alnum:]]{0,3}Sharded review[^[:alnum:]]{0,3}:' "$claude_md" | sed -E 's/.*:[^[:alnum:]]*([[:alnum:]]+).*/\1/' | tr 'A-Z' 'a-z' || true)
+sharded_setting=$(grep -m1 -iE '^[[:space:]]*[-*]?[[:space:]]*[^[:alnum:]]{0,3}Sharded review[^[:alnum:]]{0,3}:' "$claude_md" | sed -E 's/^[^:]*:[^[:alnum:]]*([[:alnum:]]+).*/\1/' | tr 'A-Z' 'a-z' || true)
 sharded_setting=${DEVFLOW_SHARDED_REVIEW:-${sharded_setting:-off}}
 if ((changed_lines > size_limit)); then
   size_msg="$changed_lines changed lines, over $size_limit excluding lockfiles and tests"
