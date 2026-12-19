@@ -44,6 +44,13 @@
 #         reviewer. Dry runs and an unset line: no comments, not pending.
 #   signoff_triggers: the path- and forge-based Sign-off triggers; the skill adds the ones
 #         only a reading can find (security-relevant code, an undeclared public API).
+#   sharded, shards: when the diff is over the size limit and the project's `Sharded review`
+#         setting is `on`, a diff the shards cover (each at most SIZE_LIMIT source lines, the
+#         whole at most SHARD_CEILING) raises no size trigger; the skill reviews it per shard
+#         (`sharded` true, `shards` [{id, lines, files}]). Otherwise `shards` is [] and the
+#         size trigger stands. DEVFLOW_SHARDED_REVIEW=on|off overrides the setting (evals).
+#   dep_exempt: lockfile and manifest paths a Cargo change left out of the dependency trigger
+#         because Cargo.lock gained no package from a registry or git source.
 #
 # Exit codes: 0 facts printed (even when stop is set), 1 usage or forge error.
 set -euo pipefail
@@ -96,6 +103,10 @@ is_test_file() {
 # already run the commands that size would otherwise make the reviewer rerun.
 SIZE_LIMIT=400
 SIZE_CEILING=3000
+# Sharded review (`Sharded review: on`): a diff past SIZE_LIMIT is read in shards of at most
+# SIZE_LIMIT source lines, up to SHARD_CEILING in all; a shard that cannot be split under the
+# limit (one file) or a larger diff stays a person's.
+SHARD_CEILING=3000
 
 # Globs from a CLAUDE.md setting: the backticked items of the nested list under the line
 # that names the setting, or the backticked items on that line after its colon.
@@ -122,6 +133,48 @@ matches_any() {
   done
   return 1
 }
+
+# `name version source` of every Cargo.lock package that comes from a registry or git
+# source, from the lockfile text on stdin; path and workspace packages carry no source.
+lock_external() {
+  awk '
+    /^\[\[package\]\]/ { if (n != "" && s != "") print n, v, s; n = ""; v = ""; s = ""; next }
+    /^name = /    { gsub(/"/, "", $3); n = $3 }
+    /^version = / { gsub(/"/, "", $3); v = $3 }
+    /^source = /  { gsub(/"/, "", $3); s = $3 }
+    END { if (n != "" && s != "") print n, v, s }' | sort -u
+}
+
+# Packages a Cargo.lock change adds from outside the workspace; prints one per line.
+# Exit 1 when either lockfile cannot be read, so a caller fails closed.
+lock_new_external() {
+  local base=$1 head=$2
+  git show "$base:Cargo.lock" >"$tmp/lock.base" 2>/dev/null || return 1
+  git show "$head:Cargo.lock" >"$tmp/lock.head" 2>/dev/null || return 1
+  lock_external <"$tmp/lock.base" >"$tmp/lock.base.ext"
+  lock_external <"$tmp/lock.head" >"$tmp/lock.head.ext"
+  comm -13 "$tmp/lock.base.ext" "$tmp/lock.head.ext"
+}
+
+# Shards of a diff: jq over [{p: path, l: source lines}], limit as $limit. Files group by
+# directory; a directory over the limit splits one path level further; neighbouring small
+# groups share a shard while the sum stays within the limit. A lone file over the limit is
+# its own shard, marked oversize.
+SHARD_JQ='
+  def comps: (.p | split("/"));
+  def key($d): (comps[0:$d + 1] | join("/"));
+  def units($items; $d):
+    $items | group_by(key($d))
+    | map(. as $g | (map(.l) | add) as $t
+        | if $t <= $limit or all($g[]; (comps | length) <= $d + 1)
+          then [{items: $g, lines: $t}] else units($g; $d + 1) end)
+    | add // [];
+  reduce units($files; 0)[] as $u ([];
+    if length > 0 and (.[-1].lines + $u.lines) <= $limit and (.[-1].lines <= $limit)
+    then .[-1].lines += $u.lines | .[-1].items += $u.items
+    else . + [{lines: $u.lines, items: $u.items}] end)
+  | to_entries
+  | map({id: "S\(.key + 1)", lines: .value.lines, files: (.value.items | map(.p)), oversize: (.value.lines > $limit)})'
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -247,6 +300,9 @@ done
 # --- diff ---------------------------------------------------------------------------
 git diff --numstat "$base_sha" "$head_sha" >"$tmp/numstat"
 changed_lines=0 test_lines=0 files=() domain_hits=() human_hits=() config_hits=() dep_hits=()
+append_ok=()
+mapfile -t append_globs < <(setting_globs 'Append-only paths' "$claude_md")
+: >"$tmp/counted"
 while IFS=$'\t' read -r add del path; do
   [[ -n $path ]] || continue
   path=${path##*=> }; path=${path%\}}
@@ -255,13 +311,22 @@ while IFS=$'\t' read -r add del path; do
   if is_lockfile "$path"; then :
   elif is_test_file "$path"; then test_lines=$((test_lines + add + del))
   else changed_lines=$((changed_lines + add + del)); fi
+  if ! is_lockfile "$path"; then
+    w=0; is_test_file "$path" || w=$((add + del))
+    printf '%s\t%s\n' "$w" "$path" >>"$tmp/counted"
+  fi
   if ((${#domain_globs[@]})) && matches_any "$path" "${domain_globs[@]}"; then domain_hits+=("$path"); fi
   if ((${#human_globs[@]})) && matches_any "$path" "${human_globs[@]}"; then human_hits+=("$path"); fi
   case $path in
     .github/*|.claude/*|.husky/*|.cargo/*|CLAUDE.md|*/CLAUDE.md|justfile|Justfile|Makefile|scripts/*|\
     deny.toml|clippy.toml|rustfmt.toml|.rustfmt.toml|rust-toolchain*|.editorconfig|Directory.Build.*|.config/*|\
     stryker-config.json|*.ruleset|.globalconfig|.mcp.json)
-      config_hits+=("$path") ;;
+      # An append-only gate list that only gained lines (`Append-only paths`) is stricter, not looser.
+      if ((${#append_globs[@]})) && [[ $del == 0 ]] && matches_any "$path" "${append_globs[@]}"; then
+        append_ok+=("$path")
+      else
+        config_hits+=("$path")
+      fi ;;
   esac
   case ${path##*/} in
     Cargo.toml|Cargo.lock|package.json|*.lock|package-lock.json|pnpm-lock.yaml|*.csproj|*.fsproj|\
@@ -342,6 +407,26 @@ tier=light
 ((${#domain_hits[@]})) && tier=full
 jq -e 'index("review:full")' <<<"$labels" >/dev/null && tier=full
 
+# A Cargo change that adds no package from a registry or git source (a dev-dependency on a
+# crate already locked, a workspace crate) is not a dependency change a person must read: the
+# project's `Deny` check covers licenses and advisories on what stays. An unreadable
+# lockfile keeps the trigger.
+dep_exempt=()
+if ((${#dep_hits[@]})); then
+  only_cargo=true has_lock=false
+  for d in "${dep_hits[@]}"; do
+    case ${d##*/} in
+      Cargo.lock) has_lock=true ;;
+      Cargo.toml) ;;
+      *) only_cargo=false ;;
+    esac
+  done
+  if [[ $only_cargo == true && $has_lock == true ]] && new_ext=$(lock_new_external "$base_sha" "$head_sha") && [[ -z $new_ext ]]; then
+    dep_exempt=("${dep_hits[@]}")
+    dep_hits=()
+  fi
+fi
+
 triggers=()
 ((${#config_hits[@]})) && triggers+=("gate, CI or agent configuration changed: ${config_hits[*]}")
 ((${#dep_hits[@]})) && triggers+=("dependencies or licenses changed: ${dep_hits[*]}")
@@ -350,7 +435,24 @@ size_limit=$SIZE_LIMIT
 if [[ $tier == light ]] && jq -e '.gate.state == "passed" and .mutation.state == "passed"' <<<"$ci_covers" >/dev/null; then
   size_limit=$SIZE_CEILING
 fi
-((changed_lines > size_limit)) && triggers+=("$changed_lines changed lines, over $size_limit excluding lockfiles and tests")
+sharded=false shards='[]'
+sharded_setting=$(grep -m1 -iE '^[[:space:]]*[-*]?[[:space:]]*[^[:alnum:]]{0,3}Sharded review[^[:alnum:]]{0,3}:' "$claude_md" | sed -E 's/.*:[^[:alnum:]]*([[:alnum:]]+).*/\1/' | tr 'A-Z' 'a-z' || true)
+sharded_setting=${DEVFLOW_SHARDED_REVIEW:-${sharded_setting:-off}}
+if ((changed_lines > size_limit)); then
+  size_msg="$changed_lines changed lines, over $size_limit excluding lockfiles and tests"
+  if [[ $sharded_setting == on ]]; then
+    shards=$(jq -Rn --argjson limit "$SIZE_LIMIT" '[inputs | split("\t") | {l: (.[0] | tonumber), p: .[1]}] as $files | '"$SHARD_JQ" <"$tmp/counted")
+    if ((changed_lines > SHARD_CEILING)); then
+      size_msg+="; sharded review covers at most $SHARD_CEILING"
+    elif jq -e 'any(.[]; .oversize)' <<<"$shards" >/dev/null; then
+      size_msg+="; a shard cannot be split under $SIZE_LIMIT: $(jq -r '[.[] | select(.oversize) | .files[]] | join(" ")' <<<"$shards")"
+    else
+      sharded=true
+    fi
+    [[ $sharded == true ]] || shards='[]'
+  fi
+  [[ $sharded == true ]] || triggers+=("$size_msg")
+fi
 ((outside > 0)) && triggers+=("$outside comment(s) from accounts outside the project")
 [[ $edited == true ]] && triggers+=("work item body edited after the PR opened")
 [[ $mode == pr && -n $issue && $edited == null ]] && triggers+=("work item edit time unreadable")
@@ -379,6 +481,9 @@ facts=$(jq -n \
   --argjson lines "$changed_lines" --argjson tl "$test_lines" --argjson files "$(arr "${files[@]+"${files[@]}"}")" \
   --argjson domain "$(arr "${domain_hits[@]+"${domain_hits[@]}"}")" --argjson security "$security_hits" \
   --argjson triggers "$(arr "${triggers[@]+"${triggers[@]}"}")" \
+  --argjson sharded "$sharded" --argjson shards "$shards" \
+  --argjson dep_exempt "$(arr "${dep_exempt[@]+"${dep_exempt[@]}"}")" \
+  --argjson append_ok "$(arr "${append_ok[@]+"${append_ok[@]}"}")" \
   --argjson covers "$ci_covers" --argjson outside "$outside" --argjson outside_refs "$outside_refs" --argjson edited "$edited" --argjson prior "$prior" \
   --argjson advisory "$advisory" --argjson stop "$stop" '
   {mode: $mode, repo: $repo, pr: (if $pr == "" then null else ($pr | tonumber) end),
@@ -387,7 +492,8 @@ facts=$(jq -n \
    issue: (if $issue == "" then null else ($issue | tonumber) end), issue_title: $title,
    id_match: $id_match, gate_class: $gate, tier: $tier, ci: $ci, conflict: $conflict,
    changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain, security_hits: $security,
-   signoff_triggers: $triggers, outside_comments: $outside, outside_refs: $outside_refs,
+   signoff_triggers: $triggers, sharded: $sharded, shards: $shards, dep_exempt: $dep_exempt,
+   append_only_ok: $append_ok, outside_comments: $outside, outside_refs: $outside_refs,
    issue_edited_after_open: $edited, prior_reviews: $prior, ci_covers: $covers, advisory: $advisory,
    stop: $stop}')
 if [[ -n $out ]]; then

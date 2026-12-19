@@ -80,6 +80,19 @@ mutation commands, each marked `CI covered` when the facts' `ci_covers` for it h
 `passed` (unset, missing or anything else: no mark, and the finder runs it); for the
 security critic, the facts' `security_hits`. Never the PR number, PR text or an earlier review.
 
+**Sharded review.** When the facts' `sharded` is true (the diff passed SIZE_LIMIT and the
+project's `Sharded review` setting is `on`), no size trigger stands because each part is read
+within the size a reviewer reads reliably. Run the tier's finders once per entry of `shards`,
+all shards of one finder kind in one message: each brief is the usual one plus `Shard: <id>`
+and its file list. The finder reads whatever else it needs, but reports only findings whose
+`path` is in its shard; a finding elsewhere is dropped before the refuter. Then run one
+`devflow:design-critic` integration pass over the whole diff with `Mode: integration` and the
+shard list: it checks only what crosses shard boundaries (a public item changed in one shard
+and used or declared in another, a type, event or format that two shards must agree on, a
+Footprint entry or tech-spec item that no shard delivers) and reports nothing inside a shard.
+Findings from every pass go to §4 together. Add `Sharded: <n> shards, integration pass` to the
+body's *Head* line (§6). A review of a diff with `sharded` false is unchanged.
+
 ## 4 Refute
 
 Collect the findings. Merge duplicates (same class, file and overlapping lines) and
@@ -187,7 +200,7 @@ Body, in this order, no other prose:
 
 ```
 Verdict, Route and Sign-off: the script's lines, unchanged
-Head: <head_sha>   Tier: <light|full>   Round: <the script's>
+Head: <head_sha>   Tier: <light|full>   Round: <the script's>   [Sharded: <n> shards, integration pass]
 
 Blockers          [Xn] class, file:line, failure scenario, evidence (test or rule), expected fix
 Questions         numbered, each with a proposed default
