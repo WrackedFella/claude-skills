@@ -19,7 +19,7 @@ gh_stub() {
         body:"Closes #7", created_at:"2026-01-01T00:00:00Z"}' ;;
     "api repos/o/r/compare/"*) jq -cn --arg b "$BASE" '{merge_base_commit:{sha:$b}}' ;;
     "api repos/o/r/commits/"*"/check-runs"*) jq -cn --argjson c "$CHECKS" '{check_runs:$c}' ;;
-    "api repos/o/r/commits/"*"/status") echo '{"statuses":[]}' ;;
+    "api repos/o/r/commits/"*"/status") jq -cn --argjson s "${STATUSES:-[]}" '{statuses:$s}' ;;
     "api repos/o/r/pulls/9/comments"*) echo "$PR_COMMENTS" ;;
     "api repos/o/r/pulls/9/reviews"*) echo "$REVIEWS" ;;
     "api repos/o/r/pulls/9/requested_reviewers") jq -cn --argjson r "$REQUESTED" '{users: ($r | map({login: .})), teams: []}' ;;
@@ -115,6 +115,18 @@ CHECKS='[{"name":"Review and fix","status":"completed","conclusion":"failure","d
 use_gh_stub
 GITHUB_RUN_ID=200 run "$SCRIPTS/pr-facts" 9
 assert_json '[.ci.state, .ci.failing]' '["failing",["test"]]'
+
+t "the pending Review gate status is not CI, but another pending status is"
+CHECKS='[{"name":"test","status":"completed","conclusion":"success","details_url":"u"}]'
+export STATUSES='[{"context":"Review gate","state":"pending","target_url":"u"}]'
+use_gh_stub
+run "$SCRIPTS/pr-facts" 9
+assert_json '[.ci.state, .stop]' '["green",null]'
+export STATUSES='[{"context":"Review gate","state":"pending","target_url":"u"},{"context":"deploy","state":"pending","target_url":"u"}]'
+use_gh_stub
+run "$SCRIPTS/pr-facts" 9
+assert_json '[.ci.state, .ci.pending, .stop.verdict]' '["pending",["deploy"],"wait"]'
+unset STATUSES
 
 t "a CI covers line binds a command to its passing check"
 printf '# Project\n- **CI covers:** gate (`^Gate`), mutation (`^Mutants`)\n' >CLAUDE.md

@@ -11,7 +11,9 @@
 #   --claude-md <file>    settings source; default: CLAUDE.md on the base branch
 #   --ignore-check <re>   ignore check runs whose name matches (repeatable); check runs of
 #                         the current Actions run ($GITHUB_RUN_ID) and every other run of its
-#                         workflow on the same head (an earlier failed review) are always ignored
+#                         workflow on the same head (an earlier failed review) are always ignored,
+#                         and so is the `Review gate` status: it stays pending until this review
+#                         lands, so counting it as CI makes the review wait on itself
 #
 # Output fields: mode, repo, pr, head_sha, base_ref, base_sha, author, draft, state,
 # labels, issue, issue_title, id_match, gate_class, tier, ci, conflict, changed_lines,
@@ -244,6 +246,7 @@ if [[ -n $pr ]]; then
     [[ -n $wf ]] && own_runs=$(gh api "repos/$repo/actions/workflows/$wf/runs?head_sha=$head_sha&per_page=100" \
       -q '[.workflow_runs[].id | tostring]' 2>/dev/null || echo '[]')
   fi
+  ignore+=('^Review gate$')
   ign=$(printf '%s\n' "${ignore[@]+"${ignore[@]}"}" | jq -R . | jq -sc 'map(select(length > 0))')
   ci=$(jq -sc --arg run "${GITHUB_RUN_ID:-}" --argjson own "$own_runs" --argjson ign "$ign" '
     map(select(($run == "" or ((.url // "") | contains("/runs/" + $run + "/") | not))
