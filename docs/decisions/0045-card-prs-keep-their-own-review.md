@@ -1,6 +1,6 @@
 # D0045 Card PRs keep their own review; feature-branch batching is not adopted as the default
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-11-27; implemented by in effect in moho `CLAUDE.md` (card PRs go straight into `dev`); see D0046, D0052.
 - **Decision:** Cards keep merging into `dev` one by one, each with its own PR review (D0029). A feature integration branch stays the exception CLAUDE.md already describes (cards that cannot land alone), not a way to defer review. Deferring card reviews to one feature-level review is tested first (D0046) and adopted only if it passes the bar there.
 - **Why:**
   - **The saving is real but capped.** Orchestrate (intake, builder, orchestrator loop, step-11 reviewer, wiki) is 68% of recorded spend and runs per card whatever the PR target. Only the PR review and fix rounds (32%) can move. Per-card review plus fix averages about $1.6 an issue ($78 over 49 issues); one review of N cards' diff costs about what two card reviews cost (per-issue cost is $3.88 under 500 lines, $5.83 at 500-1000, $6.29 above, so about 1.6x for 2x the lines), so the saving is about (N-2)/N of 32%: 0 at N=2, 13% at N=3, 19% at N=5, and only if review quality holds. Fix rounds on a larger diff, a second round that costs as much as the first (D0037) and a human sign-off would eat part of it.

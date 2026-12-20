@@ -79,3 +79,59 @@ sed -i '/fn t()/d' src/lib.rs
 commit weaken >/dev/null
 run "$SCRIPTS/test-guard" --base "$base" --marker '#\[cfg\(test\)\]' 'tests/**'
 assert_rc 1
+
+mvguard() { run "$SCRIPTS/test-guard" --base "$base" --moves --marker '#\[cfg\(test\)\]' 'tests/**'; }
+
+t "--moves accepts a test moved to another file"
+setup
+base=$since
+git mv tests/a.txt tests/moved.txt
+printf 'test_a\ntest_b\nfn x() {}\n' >tests/moved.txt
+commit move >/dev/null
+mvguard
+assert_rc 0
+
+t "--moves accepts inline tests moved into a test file with different indentation"
+setup
+base=$since
+sed -i '/#\[cfg(test)\]/,$d' src/lib.rs
+printf '#[cfg(test)]\nmod tests {\n    fn t() {}\n}\n' >>tests/a.txt
+commit move-inline >/dev/null
+mvguard
+assert_rc 0
+
+t "--moves rejects a deleted test"
+setup
+base=$since
+sed -i '/test_b/d' tests/a.txt
+commit drop >/dev/null
+mvguard
+assert_rc 1
+assert_contains "test_b"
+
+t "--moves rejects a weakened test"
+setup
+base=$since
+sed -i 's/test_a/test_x/' tests/a.txt
+commit weaken >/dev/null
+mvguard
+assert_rc 1
+assert_contains "test_a"
+
+t "--moves does not let one added line cover two removed copies"
+setup
+printf 'dup\ndup\n' >>tests/a.txt
+since=$(commit dups)
+base=$since
+printf 'test_a\ntest_b\ndup\n' >tests/a.txt
+commit drop-one >/dev/null
+mvguard
+assert_rc 1
+
+t "without --moves a moved test is still a violation"
+setup
+base=$since
+git mv tests/a.txt tests/moved.txt
+commit move >/dev/null
+run "$SCRIPTS/test-guard" --base "$base" --marker '#\[cfg\(test\)\]' 'tests/**'
+assert_rc 1

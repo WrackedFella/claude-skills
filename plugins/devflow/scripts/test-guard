@@ -3,13 +3,17 @@
 # written, so the agent that makes them pass can add tests but never weaken one.
 #
 #   test-guard --since <sha> [--allow <sha>]... [--marker <regex>] <glob>...
-#   test-guard --base <sha> [--marker <regex>] <glob>...
+#   test-guard --base <sha> [--moves] [--marker <regex>] <glob>...
 #
 #   --since   the step 2 test commit; commits after it are checked
 #   --base    the merge base of the branch and its base branch. Instead of --since, checks
 #             the whole branch plus the working tree against it: only test code present in
 #             --base is protected, so a test the branch added itself may still change
 #             (--since and --allow are ignored)
+#   --moves   with --base, for a refactor item that moves tests: a removed or changed test
+#             line is accepted when the same line (compared without surrounding
+#             whitespace, ignoring blank and bracket-only lines) is added somewhere in the
+#             same diff, one for one. A test dropped or weakened leaves a line nothing adds
 #   --allow   a later commit that may change test code (the step 2 test review's own
 #             commit, which can remove or merge tests before implementation); repeatable
 #   --marker  an extended regex for the line that opens inline test code in a source
@@ -26,13 +30,14 @@ set -euo pipefail
 
 usage() { echo "test-guard: $*" >&2; exit 2; }
 
-since="" base="" marker="" allow=() globs=()
+since="" base="" marker="" moves=false allow=() globs=()
 while [[ $# -gt 0 ]]; do
   case $1 in
     --since) since=${2:?}; shift 2 ;;
     --base) base=${2:?}; shift 2 ;;
     --allow) allow+=("$(git rev-parse --verify "${2:?}^{commit}")"); shift 2 ;;
     --marker) marker=${2:?}; shift 2 ;;
+    --moves) moves=true; shift ;;
     -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     -*) usage "unknown option $1" ;;
     *) globs+=("$1"); shift ;;
@@ -60,29 +65,48 @@ allowed() {
 }
 
 violations=0
+removed_f=$(mktemp) added_f=$(mktemp)
+trap 'rm -f "$removed_f" "$added_f"' EXIT
+
+# A line for the move comparison: trimmed, and empty when it is blank or only brackets.
+norm() {
+  local x=$1
+  x=${x#"${x%%[![:space:]]*}"}
+  x=${x%"${x##*[![:space:]]}"}
+  [[ $x =~ ^[][{}\(\)\;,]*$ ]] && x=""
+  printf '%s' "$x"
+}
 
 # Reads `git diff --unified=0` for one change set and reports each removed or rewritten
 # line of test code. $1 names the change set; $2 is the revision holding the old file.
 check() {
-  local what=$1 old=$2 file="" start=0 line m
+  local what=$1 old=$2 file="" start=0 line m in_test=0 x
   while IFS= read -r line; do
     case $line in
+      "+++ "*) ;;
+      "+"*) if $moves; then x=$(norm "${line#+}"); [[ -z $x ]] || printf '%s\n' "$x" >>"$added_f"; fi ;;
+      "-"[!-]*|"-") if $moves && [[ $in_test -eq 1 ]]; then x=$(norm "${line#-}"); [[ -z $x ]] || printf '%s\n' "$x" >>"$removed_f"; fi ;;
       "--- a/"*) file=${line#--- a/}
-                 start=0
+                 start=0 in_test=0
                  if matches "$file"; then start=1
                  elif [[ -n $marker ]]; then
                    m=$(git show "$old:$file" 2>/dev/null | grep -n -m1 -E -- "$marker" | cut -d: -f1 || true)
                    [[ -n $m ]] && start=$m
                  fi ;;
-      "--- "*) file="" start=0 ;;
+      "--- "*) file="" start=0 in_test=0 ;;
       "@@ -"*)
         [[ -n $file && $start -gt 0 ]] || continue
         [[ $line =~ ^@@\ -([0-9]+)(,([0-9]+))?\  ]] || continue
         local a=${BASH_REMATCH[1]} n=${BASH_REMATCH[3]:-1}
+        in_test=0
         if [[ $n -gt 0 && $((a + n - 1)) -ge $start ]]; then
           local first=$(( a > start ? a : start ))
-          echo "$file:$first: test code removed or changed in $what"
-          violations=$((violations + 1))
+          if $moves; then
+            in_test=1
+          else
+            echo "$file:$first: test code removed or changed in $what"
+            violations=$((violations + 1))
+          fi
         fi ;;
     esac
   done
@@ -90,6 +114,14 @@ check() {
 
 if [[ -n $base ]]; then
   check "the branch (present in the base)" "$base" < <(git diff "$base" --unified=0 --no-color --no-renames)
+  if $moves; then
+    lost=$(comm -23 <(sort "$removed_f") <(sort "$added_f"))
+    if [[ -n $lost ]]; then
+      echo "test code removed or changed, and not added elsewhere ($(wc -l <<<"$lost") line(s)):"
+      head -n 10 <<<"$lost" | sed 's/^/  /'
+      exit 1
+    fi
+  fi
   [[ $violations -eq 0 ]] || exit 1
   exit 0
 fi

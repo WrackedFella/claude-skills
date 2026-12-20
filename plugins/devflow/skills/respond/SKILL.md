@@ -71,4 +71,8 @@ A headless run that needs a person (a declined request, an untestable mutant, an
 standard) says so in a PR-level reply, never only in the run output. A person resumes it
 with an `@claude` comment on the PR.
 
+Never write the literal `@claude` in a comment, reply or review body, even to quote a request or
+tell a person how to resume: the project's comment workflow starts a run on any comment
+containing it. Write "a mention of Claude" instead. Only a person's own comment mentions it.
+
 Report: threads addressed and declined, commits, and anything that needs the user.

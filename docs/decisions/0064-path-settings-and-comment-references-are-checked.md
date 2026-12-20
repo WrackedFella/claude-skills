@@ -1,6 +1,6 @@
 # D0064 Path settings and comment references are checked by scripts, not prose
 
-- **Status:** Proposed, 2026-11-30 (port from the .NET fork, modelled on moho's `scripts/domain-paths.sh` and `scripts/check-comment-refs.sh`).
+- **Status:** Accepted, 2026-11-30; implemented by claude-skills #161, moho #1319.
 - **Decision:**
   - `scripts/path-check` fails when a `Domain-logic paths`, `Human-only paths` or `Security paths` glob in `CLAUDE.md` matches no tracked file, using `pr-facts`' parser and matching rules. orchestrate runs it before ship: a glob this diff made stale is fixed in `CLAUDE.md` in the same PR (which `pr-review` sends to a person, since `CLAUDE.md` is a sign-off trigger); any other stale glob goes in the PR's risk section.
   - `scripts/comment-refs` fails when a comment line added since the merge base, in a C-family source (Rust, C#, F#, TypeScript, JavaScript, Go, Java, Kotlin, Swift, C and C++), names an issue or PR (`#123`, `GH-123`, `AB#123`, `PR 12`, `issue 12`) or a planning ID (`ENG-F2-03`, `F2-03`). Untracked files count. comment-audit runs it before its own read of the diff and removes each hit. A link to another project's tracker passes, since comment-audit keeps canonical links.

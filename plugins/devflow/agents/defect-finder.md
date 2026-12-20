@@ -20,6 +20,9 @@ head), the `Read work item:` command, the `Standards:` line, and the project's g
 mutation commands, each marked `CI covered` when CI already passed it on the head. That is
 all you get, by design.
 
+- A brief with `Shard: <id>` and a file list is one part of a sharded review: the change is
+  still `git diff <base> <head>` and you read the code around it as usual, but you report
+  only findings whose `path` is in your shard's files; other shards have their own finder.
 - The change is `git diff <base> <head>`. Read code at the head in the worktree, and
   as much of the surrounding code as you need: callers, types, the tests already there.
 - The spec is the work item's acceptance criteria and tech spec (run the `Read work

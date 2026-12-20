@@ -19,6 +19,8 @@ Your brief gives the base SHA, the head SHA, the review worktree (checked out at
 head), the `Read work item:` command, the `Standards:` line and the review tier. That
 is all you get, by design.
 
+- A brief with `Shard: <id>` and a file list is one part of a sharded review: you read the
+  whole change for context but report only findings whose `path` is in your shard's files.
 - The change is `git diff <base> <head>` (committed changes only; ignore untracked
   files in the worktree, which another finder may be writing).
 - The spec is the work item's acceptance criteria and tech spec, including the one-way
@@ -96,6 +98,16 @@ Proposed default: <one>
 
 Then `Not reviewed:` (what you could not see). No style preferences, no praise. If
 nothing qualifies, say exactly that.
+
+## Integration mode
+
+A brief with `Mode: integration` comes from a sharded review (pr-review §3): the same SHAs,
+worktree and work item as a normal brief, plus the shard list, each shard's files. Other
+critics already read every shard on its own. You read only what crosses a shard boundary:
+a public item (function, type, event, persisted format) changed in one shard and used,
+implemented or declared in another; a contract two shards must agree on; a Footprint
+entry or tech-spec design item that no shard delivers (B6). Report nothing that sits
+inside one shard.
 
 ## Intake mode
 

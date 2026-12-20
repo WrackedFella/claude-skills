@@ -1,6 +1,6 @@
 # D0015 moho's rulesets match each branch's role
 
-- **Status:** Proposed, 2026-11-21
+- **Status:** Accepted, 2026-11-21; implemented by moho rulesets `dev`, `feature integration` and `main` active since 2026-11-23; `CI Pass` deleted.
 - **Decision:**
   - `dev` (unchanged): PR required, squash only, required checks `Gate (ubuntu-latest)`, `Deny`, `Mutants (diff)`, non-strict, no force push or deletion, no bypass.
   - `main`: merge commits only; required checks `Gate (ubuntu-latest)`, `Gate (macos-latest)`, `Gate (windows-latest)`, `Deny`; review threads resolved; one Copilot review rule; no code-owner review.

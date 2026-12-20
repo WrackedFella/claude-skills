@@ -1,0 +1,24 @@
+# D0083 The unit eval runs on pull requests that touch what it covers, and on every release
+
+- **Status:** Accepted, 2026-12-04 (Justin deferred to the recommendation). Amends D0079: its "no per-PR eval on `dev`" line stands for replay sets and gains this exception.
+- **Decision:**
+  - **Suite.** `ci/plugin-evals/cases` holds 10 cases for refine, ship, comment-audit, wiki, business-analyst and tech-lead. `ci/plugin-eval` runs them with `claude plugin eval` (pinned 2.1.336), 3 runs a case, threshold 0.75 a case, ceiling $8 a run, and prints a table.
+  - **When.**
+    - A pull request into `dev` that changes a path in `ci/plugin-evals/covers`.
+    - Every release pull request into `main`.
+    - Any other pull request passes the check at once; so does a fork's (no credential) and a back-merge.
+  - **Check.** `plugin-eval` is a required check on `dev` and `main`. Its table is posted on the pull request and updated on each push. A case below the threshold fails the check; the fix is the change, or the case when the case is wrong.
+  - **Credential.** The `CLAUDE_CODE_OAUTH_TOKEN` repository secret. Without it the job passes with a notice, so the check is meaningful only once the secret is set.
+  - **Scope.** It does not replace the orchestrate replay sets or the smoke tier; their rules (D0069, D0079, D0081) are unchanged.
+  - **Upkeep.**
+    - A new covered skill gets a case and a line in `covers`.
+    - A case changes only with a clean pair run (two clean runs of the suite at the same SHA) and, if it was changed after a seed escaped it, a held-out seed (D0082).
+    - A case that fails on clean `main` twice is fixed or removed.
+- **Why:**
+  - **Replays never load these skills** (`eval:none` in `ci/eval-tiers`), so before this a change to them shipped unevaluated.
+  - **It is cheap enough per pull request.** The trial suite cost $3.8 and 2.5 minutes (S81), against $110-130 and hours for a replay set (S73, D0079). Of 54 merges to `main` since 2026-11-17, 20 touched a covered path, about 8 a week, so roughly $32 a week, ceiling $64, about 2% to 4% of a weekly cap.
+  - **It catches what it is built for.** 4 of 4 behavior-changing seeded regressions failed their case; clean `main` scored 57 of 60 runs at 1.0, the misses one fixed wording grader (D0082, S81).
+  - **Limits stay stated.** Three seeds escaped because other text or the model covered the rule; a pass is not proof that a rule matters. The suite is at ceiling, so it detects breaks, not drift.
+- **Evidence:** D0082, S81; `ci/plugin-evals`; 54 merges and 20 covered since 2026-11-17 from `git log --first-parent` on `main`.
+- **Sources:** S80, S81.
+- **Reopen when:** the check is red on clean `dev` twice from run noise; the weekly cost passes 5% of a cap; or `claude plugin eval` gains multi-turn cases that could cover orchestrate.

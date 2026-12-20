@@ -1,6 +1,6 @@
 # D0063 Agents stop only processes they started, enforced by a hook
 
-- **Status:** Proposed, 2026-11-30 (port from the .NET fork, where it has run since 2026-11-19).
+- **Status:** Accepted, 2026-11-30; implemented by claude-skills #161.
 - **Decision:**
   - `engineering-standards` gains *Processes on a shared machine*: stop only what you started, by the PID or handle you kept; never by name, from a process listing, or by a PID number read off one. A locked file or busy port is reported, not killed.
   - A `PreToolUse` hook on Bash and PowerShell (`scripts/process-guard`) denies, in every runtime (local, cloud thread, headless): `pkill`, `killall`, `taskkill /IM` or `/FI`, `Stop-Process -Name`, a `kill`/`Stop-Process`/`taskkill /PID` whose target is a number written into the command, and a stop fed by a listing (`kill $(pgrep …)`, `Get-Process … | Stop-Process`, `… | xargs kill`, `wmic process … delete`). Stopping by port (`fuser -k`, `kill-port`, `kill $(lsof -t …)`) is denied too. A target held in a variable, job spec or the command's own PID file (`$pid`, `$p.Id`, `%1`, `$(cat server.pid)`) passes. Quoted text and heredoc bodies are not read as commands, so a commit message that mentions a kill passes. Nested `bash -c`, `pwsh -Command` and `cmd /c` commands are checked too. The denial names the allowed form, following D0059.

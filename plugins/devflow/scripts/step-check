@@ -47,12 +47,17 @@
 # gate class is read from the work item as the run fetched it (`gate=` in its board
 # header, or a `Gate class:` line); unknown skips the test-review requirement.
 #
-# Report mode prints one JSON object (orchestrate, issue, paused, gate_class, required,
+# A refactor item (`kind=refactor` in the board header of the item as the run first read it)
+# requires a builder `Mode: refactor` call and a `test-guard` call after the last change in
+# place of tests, test-review, implement and challenge.
+#
+# Report mode prints one JSON object (orchestrate, kind, issue, paused, gate_class, required,
 # missing) and exits 0 when nothing is missing, 1 when a step is missing, 3 when the
 # transcript is not an orchestrate run, 2 on a usage error.
 #
-# Hook mode enforces only in headless runs (GITHUB_ACTIONS=true), where nobody is there
-# to notice a skipped step. It blocks the first stop of a run with missing steps and
+# Hook mode enforces only in headless runs, where nobody is there to notice a skipped step:
+# GITHUB_ACTIONS=true, TF_BUILD=True, a `claude -p` run (CLAUDE_CODE_ENTRYPOINT=sdk-cli) or
+# DEVFLOW_HEADLESS=true (an opt-in for any other unattended runner). It blocks the first stop of a run with missing steps and
 # names them; the next stop goes through (`stop_hook_active`), so it never loops. A run
 # that goes through still without a PR (and not paused) never ends silently: the hook
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
@@ -87,7 +92,8 @@ note() {
 
 if $hook; then
   input=$(cat)
-  [[ ${GITHUB_ACTIONS:-} == true ]] || exit 0
+  [[ ${GITHUB_ACTIONS:-} == true || ${TF_BUILD:-} == True || ${CLAUDE_CODE_ENTRYPOINT:-} == sdk-cli \
+    || ${DEVFLOW_HEADLESS:-} == true ]] || exit 0
   active=$(jq -r '.stop_hook_active // false' <<<"$input")
   transcript=$(jq -r '.transcript_path // empty' <<<"$input")
   cwd=$(jq -r '.cwd // empty' <<<"$input")
@@ -140,6 +146,7 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
       | last // "" | test("^\\s*\\**Paused: needs a human answer")) as $reported
   | ($reported or any($labels[]; test("remove-label") | not)) as $paused
   | any($labels[]; test("remove-label")) as $resumed
+  | ((($user | capture("<!--\\s*board:(?<h>[^>]*)-->").h) // "") | test("(^|[;\\s])kind\\s*=\\s*refactor\\b")) as $refactor
   | (($user | capture("gate=(?<g>domain|glue)").g)
       // ($user | capture("[Gg]ate class:?[`* ]*(?<g>domain|glue)").g) // "unknown") as $gate
   | ([ $calls | to_entries[] | select(.value as $c | ("implementer" | agent($c)) or builder($c; "implement")) | .key ] | first) as $impl
@@ -157,21 +164,27 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
       challenge: ($impl != null and any($calls | to_entries[] | select(.key > $impl) | .value;
         . as $c | ("test-writer" | agent($c)) or builder($c; "challenge"))),
       simplify: any($calls[]; .name == "Skill" and ((.input.skill // "") | test("(^|:)simplify$"))),
-      guard: (($first_tests == null or $last_change == null or $last_change <= $first_tests)
-        or any($calls | to_entries[] | select(.key > $last_change) | .value; script_call("test-guard"))),
+      refactor: any($calls[]; . as $c | builder($c; "refactor")),
+      guard: (if $refactor
+        then any($calls | to_entries[] | select($last_change != null and .key > $last_change) | .value; script_call("test-guard"))
+        else (($first_tests == null or $last_change == null or $last_change <= $first_tests)
+          or any($calls | to_entries[] | select(.key > $last_change) | .value; script_call("test-guard"))) end),
       mutation: any($calls | to_entries[] | select($last_change == null or .key > $last_change) | .value; mutation_call),
       comments: any($calls[]; .name == "Skill" and ((.input.skill // "") | test("comment-audit$"))),
       docs: any($calls[]; .name == "Skill" and ((.input.skill // "") | test("(^|:)wiki$"))),
       review: any($calls[]; . as $c | "reviewer" | agent($c)),
       ship: any($calls[]; .name == "Bash" and (command_text | test("(^|[;&|(\n])\\s*(gh pr create|az repos pr create)(\\s|$)")))
     } as $done
-  | ((if $resumed then [] else [ "intake", "intake-agree" ] end) + [ "tests" ]
-     + (if $gate == "domain" and $domain_review == "agent" then [ "test-review" ] else [] end)
-     + [ "implement", "challenge", "simplify", "guard", "mutation", "comments" ]
+  | ((if $resumed then [] else [ "intake", "intake-agree" ] end)
+     + (if $refactor then [ "refactor" ]
+        else [ "tests" ]
+          + (if $gate == "domain" and $domain_review == "agent" then [ "test-review" ] else [] end)
+          + [ "implement", "challenge" ] end)
+     + [ "simplify", "guard", "mutation", "comments" ]
      + (if $docs then [ "docs" ] else [] end)
      + [ "review", "ship" ]) as $required
   | {
-      orchestrate: $orchestrate, issue: ($user | capture("(devflow:orchestrate[^0-9\\n]*|<command-args>\\s*|ARGUMENTS:\\s*)(?<n>[0-9]+)").n // null), paused: $paused, gate_class: $gate, required: $required,
+      orchestrate: $orchestrate, kind: (if $refactor then "refactor" else "standard" end), issue: ($user | capture("(devflow:orchestrate[^0-9\\n]*|<command-args>\\s*|ARGUMENTS:\\s*)(?<n>[0-9]+)").n // null), paused: $paused, gate_class: $gate, required: $required,
       missing: (if $paused then [] else
         [ $required[] | select($done[.] | not)
           | select(. != "intake-agree" or $done.intake)
@@ -188,7 +201,13 @@ if $hook; then
   if [[ -z $issue && -f ${GITHUB_EVENT_PATH:-} ]]; then
     issue=$(jq -r '(.issue.number // .inputs.issue // empty) | tostring' "$GITHUB_EVENT_PATH" 2>/dev/null || true)
   fi
-  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}"
+  # Which builder modes the briefs carried, so a "missing" report can be checked against what
+  # the matcher saw (the transcript itself is not kept).
+  modes=$(jq -r '[ .[] | select(.type == "assistant") | .message.content[]?
+      | select(.type == "tool_use" and (.name == "Agent" or .name == "Task" or .name == "SendMessage"))
+      | ((.input.prompt // .input.message // "") | tostring | capture("Mode: *(?<m>[A-Za-z-]+)").m? // empty) ]
+    | join(",")' <<<"$messages" 2>/dev/null || true)
+  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}, modes seen: ${modes:-none}"
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.

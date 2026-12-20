@@ -1,6 +1,6 @@
 # D0079 devflow changes integrate on `dev` and reach `main` in evaluated batches
 
-- **Status:** Accepted, 2026-12-01 (Justin). Supersedes D0010's per-PR eval before merge; D0069's "fresh 5-hour window" now reads "early in the weekly usage cap".
+- **Status:** Accepted, 2026-12-01 (Justin). Amended by D0083 (unit eval on covered changes). Supersedes D0010's per-PR eval before merge; D0069's "fresh 5-hour window" now reads "early in the weekly usage cap".
 - **Decision:**
   - **Branches.** `main` stays the default branch and the live plugin (every consumer tracks it). Every devflow change merges into `dev`. A PR into `main` is a release (head `release/*`) or a hotfix (label `hotfix`); the required `release source` check rejects anything else.
   - **Releases, on content, not a timer.** About weekly; Wednesday, when the usage cap resets, is the default, and a release may slip or skip. `release.yml`, run by hand, pushes `release/<date>` at `dev`'s head and opens a PR into `main` listing each change, its areas and its `Attribution:` line, and the areas more than one change touched. moho's eval queue scores the PR against `main` with one paired set at the batch's tier; a docs-only batch (`eval:none`) needs none; a full-tier batch is dispatched by hand. A person merges it.

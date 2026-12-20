@@ -1,6 +1,6 @@
 # D0065 A setup skill writes devflow's baseline into a repository, and the gate runs at Stop
 
-- **Status:** Proposed, 2026-11-30 (port from the .NET fork's `devflow:setup`).
+- **Status:** Accepted, 2026-11-30; implemented by claude-skills #161.
 - **Decision:**
   - A new entry-point skill, `/devflow:setup` (typed only, interactive only, D0022), brings a repository to devflow's baseline. It detects the stacks (Rust, .NET), the GitHub remote, branches, CI and any earlier setup, asks for the project contract one question at a time with a proposed default, and writes or proposes: the `CLAUDE.md` `## devflow` section; `.claude/settings.json` with a read-only allow list (git and `gh` reads, the gate, devflow's read-only scripts), secret-file deny rules and the `claude-skills` marketplace; a per-file format hook (rustfmt, CSharpier or `dotnet format whitespace`); `.github/CODEOWNERS` on the human-only paths; `.github/pull_request_template.md`; planning standards with a shared definition of done; a wiki index; and for .NET `Directory.Build.props`, `nuget.config` source mapping and a shrink-only warning baseline (the dotnet-standards rules from this PR).
   - It never overwrites: each existing file is classified (`missing`, `identical`, `untouched`, `edited`, `foreign`) against a manifest, `.claude/devflow-setup.json`, so a re-run can tell a team's edits from a template change; JSON is merged additively. It commits nothing and changes no GitHub setting; it prints the ruleset change (require code-owner review on the base branch) for a person.

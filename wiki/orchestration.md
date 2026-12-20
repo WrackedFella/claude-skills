@@ -99,6 +99,7 @@ pushed branch. See [Unattended runs](runtimes.md#unattended-runs).
 | `Domain-test review: required` | Pause at the checkpoint after the failing tests |
 | `e2e-guard` fails | Restore the acceptance tests and re-brief the agent |
 | `test-guard` fails | Restore the removed or rewritten test code and re-brief the agent |
+| Item header has `kind=refactor` (set by a person at card review) | Steps 2 to 4 become a baseline, a `Mode: refactor` build and `test-guard --base --moves`; the rest runs as written ([Refactor items](../plugins/devflow/skills/orchestrate/SKILL.md#refactor-items)) |
 | `step-check` blocks the stop (headless) | Run the named steps (`ship` means a PR is open), then finish; report any the skill exempts. A run that cannot ship pauses |
 | Second stop with no PR and no pause (headless) | `step-check` pauses it: a `Paused:` comment (missing steps, denied commands) and `agent-paused`; `Resume` continues from the pushed branch |
 | Acceptance review: a judgment fail stands after round 2 | Pause, with its screenshots |

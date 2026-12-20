@@ -1,6 +1,6 @@
 # D0060 GitNexus is removed from devflow and moho; nothing replaces it
 
-- **Status:** Proposed, 2026-11-30. Supersedes D0043; closes the licence flag in D0042.
+- **Status:** Accepted, 2026-11-30; implemented by claude-skills #159, moho #1315. Supersedes D0043; closes the licence flag in D0042.
 - **Decision:**
   - devflow drops `mcp__gitnexus__*` from the `builder`, `implementer`, `reviewer`, `defect-finder` and `design-critic` tool lists and from their prose. Callers are found with Grep; the gate (compiler, clippy, tests, mutants) catches what a missed caller breaks.
   - The project-contract "pre-commit change check" stays an optional, project-defined command with no GitNexus example.

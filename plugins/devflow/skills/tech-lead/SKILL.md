@@ -140,7 +140,7 @@ labels and templates):
 4. Promote the card per **Promotion** below.
 5. Report the issue number and branch, and whether the card was promoted or what blocks it; the next step is `/devflow:orchestrate`.
 
-**Promotion.** `agent-ready` starts an unattended run, so a card gets it only when `Card review` is `not required` and every check passes:
+**Promotion.** `agent-ready` starts an unattended run, so a card gets it only when `Card review` is `not required`, or is `domain` and the card counts as glue (below), and every check passes:
 
 - Acceptance criteria are Gherkin scenarios that cover the exit criteria it serves.
 - The tech spec has a test map, and the gate class is `glue`, or `domain` with `Domain-test review` set to `agent` or `not required`.
@@ -148,9 +148,9 @@ labels and templates):
 - No open question remains, and no dependency is unpublished, or unmerged unless the promotion label is the project's `Queue label`.
 - It is not marked human-driven (`Agent-eligible=No`, `eligible=no`).
 
-The promotion label is the project's `Queue label` when it declares one, else `agent-ready`. A queue label means "approved; start once every blocking item is closed", and the project's queue workflow swaps it for `agent-ready` then, so cards ordered by dependency run one after another instead of all at once. Apply the promotion label with the *Add label* operation. With `Card review: required` (or unset) apply none: report "ready to promote" and let the user label it. With a failing check, leave the card unlabeled and say which check failed. Promotion never changes the card's spec or board fields.
+The promotion label is the project's `Queue label` when it declares one, else `agent-ready`. A queue label means "approved; start once every blocking item is closed", and the project's queue workflow swaps it for `agent-ready` then, so cards ordered by dependency run one after another instead of all at once. Apply the promotion label with the *Add label* operation. With `Card review: required` (or unset) apply none: report "ready to promote" and let the user label it. `Card review: domain` promotes only a card that counts as glue: its gate class is `glue` and no path in its Footprint matches a `Domain-logic paths` glob in the project's `CLAUDE.md` (the same globs that derive a PR's class from its diff). A `glue` card with a domain path in its Footprint is a mislabel: treat it as `domain`, apply none and say so. Any other card is treated as under `required`. With a failing check, leave the card unlabeled and say which check failed. Promotion never changes the card's spec or board fields.
 
-**Board header.** When the project declares `Board header: yes`, the first line of the published body is `<!-- board: gate=<class>; eligible=<yes|no>; priority=<P?> -->` (`eligible=no` when the user drives the item personally; `priority` only when the card, its feature or the roadmap names one). The project's automation applies it to the board when the issue is opened or its body is edited, so an unreachable board does not block filing: file the card with `card publish` without `--board`, and skip the local-draft path below.
+**Board header.** When the project declares `Board header: yes`, the first line of the published body is `<!-- board: gate=<class>; eligible=<yes|no>; priority=<P?> -->` (`eligible=no` when the user drives the item personally; `priority` only when the card, its feature or the roadmap names one). Never write `kind=` in it: a person adds `kind=refactor` at card review to a card that moves or splits code and adds no behavior, and orchestrate then replaces its red-green steps with a behavior guard. The project's automation applies it to the board when the issue is opened or its body is edited, so an unreachable board does not block filing: file the card with `card publish` without `--board`, and skip the local-draft path below.
 
 **When the board is unreachable.** Some environments (cloud project threads) can edit
 issues but cannot write board fields: `scripts/board` fails on GraphQL or Projects

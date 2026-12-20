@@ -28,7 +28,7 @@ hold design discussion, planning and implementation.
 - **Parallelism is bounded by review.** Add threads only while the review queue stays
   short; human review is the bottleneck, not agents.
 - **Approval precedes implementation.** Planning threads leave cards as drafts for
-  review (unless `Card review` is `not required`); on approval the thread files the
+  review (unless `Card review` is `not required`, or `domain` and the card is glue); on approval the thread files the
   issue with `gh` and deletes the draft. Where a thread must also set board fields it
   cannot reach, the Tech Lead skill keeps the draft instead ([Board](board.md#unreachable-board)). An implementation thread starts only for a published card.
 - **Cross-lane needs go through a request,** not a shared edit. The requesting lane
