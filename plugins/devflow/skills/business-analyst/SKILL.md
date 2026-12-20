@@ -41,8 +41,8 @@ For each direction-setting question, say what each answer would cost or rule out
 
 ## 2. Negotiate the increment
 
-A feature is one sprint: the smallest deliverable that moves toward the end state and
-works end to end. Prefer a walking skeleton (a thin path through every layer it will
+Size each card per the repo's card-size rule; a feature may span several sprints. Each
+feature is the smallest deliverable that moves toward the end state and works end to end. Prefer a walking skeleton (a thin path through every layer it will
 eventually touch: one input variation, one code path, every integration point) over
 finishing one layer completely. The integration risk lives in the skeleton, so it goes
 first; later slices extend it in any order.
