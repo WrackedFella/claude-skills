@@ -212,7 +212,7 @@ assert_out ""
 
 t "the hook blocks again when the model stops straight after a block, until the cap"
 in=$(hook_input "$dir/nochallenge.jsonl")
-for n in 1 2 3; do
+for _ in 1 2 3; do
   run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(jq -c '.stop_hook_active = true' <<<"$in")"
   assert_json .decision '"block"'
 done
