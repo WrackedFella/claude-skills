@@ -107,3 +107,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0092](0092-card-review-domain-lets-glue-cards-skip-approval.md) | `Card review: domain` lets glue cards skip approval; domain cards wait for a person | Accepted | 2026-12-19 |
 | [D0093](0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md) | A gate-list addition and a Cargo change with no new external package are not Sign-off triggers | Accepted | 2026-12-19 |
 | [D0094](0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md) | A diff past the size limit is reviewed in shards plus an integration pass, behind a setting | Proposed | 2026-12-19 |
+| [D0095](0095-pr-facts-ignores-the-review-gate-status.md) | `pr-facts` does not count the `Review gate` status as CI | Accepted | 2026-12-20 |
