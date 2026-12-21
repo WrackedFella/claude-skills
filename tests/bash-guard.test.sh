@@ -73,7 +73,7 @@ guard 'git commit -m "mv a to b > c"'; passes
 
 t "a saved tool-result file gets the narrower-output advice, not the Grep tool"
 guard 'grep -c "^x " /home/runner/.claude/projects/-home-runner-work-r/1/tool-results/a.txt'; denied
-assert_contains "narrower selector"; assert_lacks "Grep tool"
+assert_contains "Read tool"; assert_contains "narrower selector"; assert_lacks "Grep tool"
 
 t "the guard follows step-check's headless markers"
 run env -u GITHUB_ACTIONS TF_BUILD=True bash -c '"$1" <<<"$2"' _ "$SCRIPTS/bash-guard" '{"tool_name":"Bash","tool_input":{"command":"gh auth status"}}'

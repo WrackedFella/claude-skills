@@ -25,8 +25,8 @@ task:
 - Every numbered step runs unless its own text exempts the item (gate class, a project
   setting, a pause, a refactor item). Small size is not an exemption: a one-line change still gets its
   challenge round, `/simplify`, comment audit and independent review. In a headless run a Stop
-  hook (`scripts/step-check`) blocks the first stop of a run that skipped one. A run ends with
-  an open PR or a pause, never neither; one that still has neither at its second stop is
+  hook (`scripts/step-check`) blocks each stop of a run that skipped one, up to three times. A run ends with
+  an open PR or a pause, never neither; one that still has neither after the last block is
   paused by the hook (a `Paused:` comment and `agent-paused` on its item). The hook also
   pushes the work branch at every stop, but that is a net: push after every step yourself.
 - A denied command is a pause trigger, not a reason to try another spelling more than once.
@@ -112,7 +112,7 @@ and never accept the change. Added tests pass the guard. A refactor item uses `-
 
 ## Bash commands
 
-In a headless run, one command per Bash call (*Headless runs*). Search with the Grep, Glob and Read tools and edit with Edit or Write; never use `python`, `sed`, `printenv` or `env` in a Bash call; rebuild generated files with the project's Generate command. Put these rules in every worker brief.
+In a headless run, one command per Bash call (*Headless runs*): plain `git diff` or `git diff -- <path>`, with no `cd` and no pipe (`git -C <dir>` for another directory); a result too long to show is saved to a file that the Read tool reads with offset and limit, never `tail`, `grep` or `cat`. Search with the Grep, Glob and Read tools and edit with Edit or Write; never use `python`, `sed`, `printenv` or `env` in a Bash call; rebuild generated files with the project's Generate command. Put these rules in every worker brief.
 
 ## Project board
 

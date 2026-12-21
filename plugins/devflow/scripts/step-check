@@ -57,8 +57,11 @@
 #
 # Hook mode enforces only in headless runs, where nobody is there to notice a skipped step:
 # GITHUB_ACTIONS=true, TF_BUILD=True, a `claude -p` run (CLAUDE_CODE_ENTRYPOINT=sdk-cli) or
-# DEVFLOW_HEADLESS=true (an opt-in for any other unattended runner). It blocks the first stop of a run with missing steps and
-# names them; the next stop goes through (`stop_hook_active`), so it never loops. A run
+# DEVFLOW_HEADLESS=true (an opt-in for any other unattended runner). It blocks each stop of a
+# run with missing steps and names them, up to DEVFLOW_STOP_BLOCKS blocks (default 3, counted in
+# a file keyed on the transcript path, so `stop_hook_active` is not trusted to end the loop; a
+# model that stops again straight after one block is blocked again); the stop after the last
+# block goes through, so it never loops. A run
 # that goes through still without a PR (and not paused) never ends silently: the hook
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
 # the `agent-paused` label, unless a PR that closes the item is already open (an earlier
@@ -94,7 +97,6 @@ if $hook; then
   input=$(cat)
   [[ ${GITHUB_ACTIONS:-} == true || ${TF_BUILD:-} == True || ${CLAUDE_CODE_ENTRYPOINT:-} == sdk-cli \
     || ${DEVFLOW_HEADLESS:-} == true ]] || exit 0
-  active=$(jq -r '.stop_hook_active // false' <<<"$input")
   transcript=$(jq -r '.transcript_path // empty' <<<"$input")
   cwd=$(jq -r '.cwd // empty' <<<"$input")
   [[ -z $claude_md ]] && claude_md=${CLAUDE_PROJECT_DIR:-${cwd:-.}}/CLAUDE.md
@@ -207,7 +209,19 @@ if $hook; then
       | select(.type == "tool_use" and (.name == "Agent" or .name == "Task" or .name == "SendMessage"))
       | ((.input.prompt // .input.message // "") | tostring | capture("Mode: *(?<m>[A-Za-z-]+)").m? // empty) ]
     | join(",")' <<<"$messages" 2>/dev/null || true)
-  note "stop $([[ $active == true ]] && echo 2+ || echo 1), item #${issue:-unknown}, missing: ${missing:-none}, modes seen: ${modes:-none}"
+  # Blocks already issued for this transcript. An unwritable counter falls back to one block.
+  max_blocks=${DEVFLOW_STOP_BLOCKS:-3}
+  [[ $max_blocks =~ ^[0-9]+$ ]] || max_blocks=3
+  state=${TMPDIR:-/tmp}/devflow-step-check-$(printf %s "$transcript" | cksum | cut -d' ' -f1)
+  blocks=$(cat "$state" 2>/dev/null || echo 0)
+  [[ $blocks =~ ^[0-9]+$ ]] || blocks=0
+  active=false
+  [[ $blocks -lt $max_blocks ]] || active=true
+  if ! { [[ -e $state ]] || : >"$state"; } 2>/dev/null; then
+    note "cannot count blocks in $state; blocking once"
+    active=$(jq -r '.stop_hook_active // false' <<<"$input")
+  fi
+  note "stop $((blocks + 1)), item #${issue:-unknown}, missing: ${missing:-none}, modes seen: ${modes:-none}"
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.
@@ -238,7 +252,7 @@ if $hook; then
   if [[ -z $missing ]]; then note "complete run, no action"; exit 0; fi
 
   if [[ $active == true ]]; then
-    # The second stop goes through; a run still without a PR pauses on its item.
+    # The stop after the last block goes through; a run still without a PR pauses on its item.
     if [[ -z $issue ]]; then note "no item number; cannot pause"; fi
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
@@ -263,6 +277,7 @@ Post a comment starting with \`Resume\` to restart the run. Other comments don't
     fi
     exit 0
   fi
+  echo $((blocks + 1)) >"$state" 2>/dev/null || true
   jq -n --arg m "$missing" --arg d "$denied" '{
     decision: "block",
     reason: ("This orchestrate run is ending without the calls these mandatory steps make: " + $m

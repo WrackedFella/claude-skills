@@ -190,7 +190,14 @@ t "a missing transcript is a usage error"
 run "$SCRIPTS/step-check" "$dir/nope.jsonl"
 assert_rc 2
 
-hook_input() { jq -cn --arg p "$1" --argjson a "${2:-false}" --arg c "$dir" '{transcript_path:$p, stop_hook_active:$a, cwd:$c}'; }
+export TMPDIR="$dir"
+block_state() { echo "$dir/devflow-step-check-$(printf %s "$1" | cksum | cut -d' ' -f1)"; }
+# Builds a hook payload; "true" as the second argument makes it the stop after the last block,
+# anything else starts the transcript's block count over.
+hook_input() {
+  if [[ ${2:-false} == true ]]; then echo 3 >"$(block_state "$1")"; else rm -f "$(block_state "$1")"; fi
+  jq -cn --arg p "$1" --argjson a "${2:-false}" --arg c "$dir" '{transcript_path:$p, stop_hook_active:$a, cwd:$c}'
+}
 
 t "the hook blocks a headless stop with missing steps and names them"
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nochallenge.jsonl")"
@@ -201,6 +208,22 @@ assert_contains "challenge"
 t "the hook lets the second stop through"
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/nochallenge.jsonl" true)"
 assert_rc 0
+assert_out ""
+
+t "the hook blocks again when the model stops straight after a block, until the cap"
+in=$(hook_input "$dir/nochallenge.jsonl")
+for _ in 1 2 3; do
+  run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(jq -c '.stop_hook_active = true' <<<"$in")"
+  assert_json .decision '"block"'
+done
+run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(jq -c '.stop_hook_active = true' <<<"$in")"
+assert_out ""
+
+t "DEVFLOW_STOP_BLOCKS sets the cap"
+in=$(hook_input "$dir/nochallenge.jsonl")
+run env GITHUB_ACTIONS=true DEVFLOW_STOP_BLOCKS=1 CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$in"
+assert_json .decision '"block"'
+run env GITHUB_ACTIONS=true DEVFLOW_STOP_BLOCKS=1 CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$in"
 assert_out ""
 
 t "the hook does nothing outside Actions"
