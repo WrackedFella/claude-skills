@@ -273,7 +273,7 @@ assert_contains "ship"
 # The second stop with no PR comments and labels the item; gh is the test stub.
 export PATH="$REPO/tests/bin:$PATH" GH_LOG="$dir/gh.log"
 prs=0
-gh_stub() { case $* in "pr list"*) echo "$prs" ;; esac; }
+gh_stub() { case $* in "pr list"*) echo "$prs" ;; "issue edit"*) echo "$GH_TOKEN" >"${GH_LOG}.token" ;; esac; }
 export -f gh_stub
 second() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$1" true)"; }
 
@@ -325,6 +325,21 @@ grep -q 'pushed feat/x' "$GITHUB_STEP_SUMMARY" || _fail "no summary note: $(cat 
 git -C "$work" checkout -q -b dev
 run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(push_input)"
 git -C "$dir/remote.git" rev-parse -q --verify refs/heads/dev >/dev/null && _fail "pushed the base branch"
+
+t "the pause comment says what the remote holds, and a failed push says the commits are lost"
+second_in() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" "$@" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(jq -cn --arg p "$dir/noship.jsonl" --arg c "$work" '{transcript_path:$p, stop_hook_active:true, cwd:$c}')"; }
+git -C "$work" checkout -q feat/x
+second_in
+grep -q 'is pushed at' "$GH_LOG" || _fail "no pushed note: $(cat "$GH_LOG")"
+git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m two
+git -C "$work" remote set-url origin "$dir/missing.git"
+second_in
+grep -q 'push of `feat/x` failed' "$GH_LOG" || _fail "no failed-push note: $(cat "$GH_LOG")"
+grep -q 'lost with it' "$GH_LOG" || _fail "no lost-work note: $(cat "$GH_LOG")"
+
+t "a rescue token replaces the action's token for the pause calls"
+second_in GH_TOKEN=expired DEVFLOW_RESCUE_TOKEN=rescue123
+[[ $(cat "$GH_LOG.token") == rescue123 ]] || _fail "pause did not use the rescue token: $(cat "$GH_LOG.token")"
 
 t "a slash command recorded as command tags still names the item"
 { user $'<command-message>devflow:orchestrate</command-message>\n<command-name>/devflow:orchestrate</command-name>\n<command-args>1204</command-args>'; agent design-critic; } >"$dir/tags.jsonl"
