@@ -66,7 +66,9 @@
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
 # the `agent-paused` label, unless a PR that closes the item is already open (an earlier
 # run's). Every stop of an orchestrate run also pushes the work branch (never the base
-# branch), and each decision is noted in the job summary and, when DEVFLOW_HOOK_LOG names a
+# branch; DEVFLOW_RESCUE_TOKEN, a token that outlives the run, is the fallback for a push or
+# pause the action's one-hour token can no longer make; the pause comment says what the
+# remote holds), and each decision is noted in the job summary and, when DEVFLOW_HOOK_LOG names a
 # file, appended to it for the workflow to print (the summary is lost past 1 MiB). The item
 # number comes from the transcript, else the event payload (GITHUB_EVENT_PATH). GitHub
 # only; best effort.
@@ -225,17 +227,35 @@ if $hook; then
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.
+  # The action's token expires an hour in, so a long run's push fails with it. When
+  # DEVFLOW_RESCUE_TOKEN names a token that outlives the run (the job's own), a failed push
+  # is retried with it, and so are the pause calls below.
+  push_note=""
   save_work() {
     command -v git >/dev/null || return 0
-    local branch default
+    local branch default ahead sha
     branch=$(git -C "$work_dir" symbolic-ref --short -q HEAD) || return 0
     default=$(git -C "$work_dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null || true)
     case $branch in main|master|dev|develop|trunk|"${default#origin/}") return 0 ;; esac
-    if git -C "$work_dir" rev-parse -q --verify '@{u}' >/dev/null 2>&1 \
-      && [[ $(git -C "$work_dir" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0) -eq 0 ]]; then
+    ahead=$(git -C "$work_dir" rev-list --count '@{u}..HEAD' 2>/dev/null || echo "")
+    if [[ $ahead == 0 ]] && git -C "$work_dir" rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
+      push_note="Work branch \`$branch\` is pushed at \`$(git -C "$work_dir" rev-parse --short HEAD)\`."
       return 0
     fi
-    if git -C "$work_dir" push -q -u origin HEAD >/dev/null 2>&1; then note "pushed $branch"; else note "push of $branch failed"; fi
+    sha=$(git -C "$work_dir" rev-parse --short HEAD 2>/dev/null || echo unknown)
+    if git -C "$work_dir" push -q -u origin HEAD >/dev/null 2>&1; then
+      note "pushed $branch"; push_note="Work branch \`$branch\` is pushed at \`$sha\`."; return 0
+    fi
+    if [[ -n ${DEVFLOW_RESCUE_TOKEN:-} ]]; then
+      # An empty value resets the header the action wrote, then the rescue token replaces it.
+      local hdr; hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$DEVFLOW_RESCUE_TOKEN" | base64 -w0)"
+      if git -C "$work_dir" -c http.https://github.com/.extraheader= -c "http.https://github.com/.extraheader=$hdr" \
+        push -q -u origin HEAD >/dev/null 2>&1; then
+        note "pushed $branch with the rescue token"; push_note="Work branch \`$branch\` is pushed at \`$sha\`."; return 0
+      fi
+    fi
+    note "push of $branch failed"
+    push_note="**The push of \`$branch\` failed**: ${ahead:-all} commit(s) up to \`$sha\` exist only on the runner and are lost with it; the remote branch lacks the work of the steps seen so far."
   }
   save_work
 
@@ -255,6 +275,7 @@ if $hook; then
     # The stop after the last block goes through; a run still without a PR pauses on its item.
     if [[ -z $issue ]]; then note "no item number; cannot pause"; fi
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
+      [[ -n ${DEVFLOW_RESCUE_TOKEN:-} ]] && export GH_TOKEN=$DEVFLOW_RESCUE_TOKEN
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
       if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"; fi
       if [[ ${open:-0} == 0 ]]; then
@@ -264,7 +285,7 @@ if $hook; then
         [[ -n $denied ]] && body+=" Commands it was denied:
 $denied"
         body+="
-   Proposed default: continue from the work branch, which holds everything pushed so far.
+   ${push_note:-No work branch to report.} Proposed default: continue from it.
 
 Post a comment starting with \`Resume\` to restart the run. Other comments don't restart it."
         gh label create agent-paused --color FBCA04 --description "Run waiting for a human answer; comment starting with Resume to resume" >/dev/null 2>&1 || true
