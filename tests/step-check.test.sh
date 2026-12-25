@@ -293,6 +293,7 @@ t "the pause comment lists the commands the run was denied"
 } >"$dir/denied.jsonl"
 second "$dir/denied.jsonl"
 grep -q 'merge-base origin/dev HEAD' "$GH_LOG" || _fail "denied command not listed: $(cat "$GH_LOG")"
+grep -q 'No question is open: the run was denied' "$GH_LOG" || _fail "no denial reason: $(cat "$GH_LOG")"
 
 t "the second stop leaves an item alone when a PR for it is already open"
 prs=1; export prs

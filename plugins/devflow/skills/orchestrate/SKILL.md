@@ -289,7 +289,7 @@ straight to step 6.
 
 ## 6. Mutation testing
 
-Run the project's mutation command on changed code. For each surviving mutant in
+Run the project's mutation command on changed code. It can run past ten minutes: call the plain command (no `nohup`, `setsid`, `&` or redirect, which are denied) in the foreground with the Bash tool's `timeout` set to its maximum, and keep the turn open until the call returns; a headless run that ends its turn while it runs loses it. Read the tool's report files in the working directory when it ends (cargo-mutants: `mutants.out/missed.txt`, `timeout.txt`). For each surviving mutant in
 code this work changed, send it to the builder with `Mode: challenge` to strengthen the
 tests, never weaken the code. Then run the command again: the counts you report come from
 a run on the final code, after the last builder change, including any fix from
