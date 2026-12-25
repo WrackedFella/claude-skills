@@ -108,3 +108,5 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0093](0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md) | A gate-list addition and a Cargo change with no new external package are not Sign-off triggers | Accepted | 2026-12-19 |
 | [D0094](0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md) | A diff past the size limit is reviewed in shards plus an integration pass, behind a setting | Proposed | 2026-12-19 |
 | [D0095](0095-pr-facts-ignores-the-review-gate-status.md) | `pr-facts` does not count the `Review gate` status as CI | Accepted | 2026-12-20 |
+| [D0097](0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md) | The step-check hook blocks each stop until the steps are done, up to a cap of three | Accepted | 2026-12-21 |
+| [D0098](0098-a-failed-stop-push-retries-with-a-job-lifetime-token-and-the-pause-names-what-the-remote-holds.md) | A failed stop push retries with a job-lifetime token and the pause names what the remote holds | Accepted | 2026-12-22 |

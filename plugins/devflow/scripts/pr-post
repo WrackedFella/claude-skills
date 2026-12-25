@@ -13,6 +13,11 @@
 # earlier CHANGES_REQUESTED reviews on the PR are dismissed: their blockers are resolved,
 # and a stale request blocks the merge. Best effort; other authors' reviews are left alone.
 #
+# A forge 5xx is transient: each post is retried with backoff (`PR_POST_BACKOFF`, seconds
+# separated by spaces, default "5 15 45"). When the post still fails, the review file is
+# printed to the log and appended to the job summary (`GITHUB_STEP_SUMMARY`), so a forge
+# outage costs a re-post (`pr-post <pr> <file>`), not a second model run.
+#
 # Exit codes: 0 posted, 1 usage or forge error, 3 the head moved (nothing posted).
 set -euo pipefail
 
@@ -39,13 +44,40 @@ head=$(gh api "repos/$repo/pulls/$pr" --jq .head.sha) || die "cannot read PR $pr
 
 posted=$(mktemp)
 tmp=$(mktemp)
-trap 'rm -f "$posted" "$tmp"' EXIT
-if ! gh api "repos/$repo/pulls/$pr/reviews" --input "$file" >"$posted"; then
+err=$(mktemp)
+trap 'rm -f "$posted" "$tmp" "$err"' EXIT
+
+# post <payload>: POST the review, retrying a forge 5xx with backoff; any other failure returns at once.
+post() {
+  local delay
+  for delay in ${PR_POST_BACKOFF:-5 15 45} ""; do
+    gh api "repos/$repo/pulls/$pr/reviews" --input "$1" >"$posted" 2>"$err" && return 0
+    cat "$err" >&2
+    [[ -n $delay ]] && grep -Eq 'HTTP 5[0-9]{2}' "$err" || return 1
+    echo "pr-post: forge error; retrying in ${delay}s" >&2
+    sleep "$delay"
+  done
+  return 1
+}
+
+# keep_review: the review exists only on the runner, so a failed post leaves it in the log and summary.
+keep_review() {
+  echo "pr-post: review not posted; its payload follows" >&2
+  jq . "$file" >&2
+  if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+    { echo "### Unposted review of #$pr"; echo; echo '```json'; jq . "$file"; echo '```'; } >>"$GITHUB_STEP_SUMMARY" || true
+  fi
+}
+
+if ! post "$file"; then
   event=$(jq -r .event "$file")
-  [[ $event != COMMENT ]] || die "the forge refused the review"
+  if [[ $event == COMMENT ]] || grep -Eq 'HTTP 5[0-9]{2}' "$err"; then
+    keep_review
+    die "the forge refused the review"
+  fi
   echo "pr-post: $event refused; posting as COMMENT" >&2
   jq '.event = "COMMENT"' "$file" >"$tmp"
-  gh api "repos/$repo/pulls/$pr/reviews" --input "$tmp" >"$posted" || die "the forge refused the review"
+  post "$tmp" || { keep_review; die "the forge refused the review"; }
 fi
 
 if [[ $(jq -r '.body | split("\n")[:4] | map(select(test("^Route: *human"))) | length' "$file") -gt 0 ]]; then

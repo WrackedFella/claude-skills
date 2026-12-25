@@ -42,7 +42,7 @@ if [[ -z $reason ]]; then
   elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]]+auth([[:space:]]|$) ]]; then
     reason="Do not probe gh authentication. gh is already authenticated through GH_TOKEN; use the gh commands the skill names, and treat a failure of one of them as the failure to report."
   elif [[ $first == */.claude/projects/* ]]; then
-    reason="Saved tool-result files sit outside the working directories, so grep, Read and sed on them are denied. Re-run the command with a narrower selector (for example \`just test -E 'test(name)'\`) so its own output is short."
+    reason="Shell reads of saved tool-result files are denied. Read the file with the Read tool, using offset and limit, at the exact path the result names; or re-run the command with a narrower selector (a path filter on git diff, \`just test -E 'test(name)'\`) so its own output is short."
   elif [[ $first =~ ${seg}(cp|mv)[[:space:]] ]]; then
     reason="cp and mv are not allowed. Move a tracked file with \`git mv <from> <to>\`; create or rewrite a file with the Write tool and change one with the Edit tool."
   elif [[ $first =~ ${seg}rmdir[[:space:]] ]]; then
@@ -65,7 +65,7 @@ if [[ -z $reason ]]; then
   elif [[ $first =~ (^|[;&|[:space:]])gh[[:space:]] && $first =~ kind[[:space:]]*=[[:space:]]*refactor ]]; then
     reason="Do not write kind=refactor into an item. A person sets the item kind at card review; if the item should be a refactor, say so in a comment and pause."
   elif [[ $first =~ ^cd[[:space:]] && $first =~ (\;|\&\&) ]]; then
-    reason="Do not chain commands behind cd: the shell already starts in the working directory. Issue one command per Bash call."
+    reason="Do not chain commands behind cd: the shell already starts in the working directory. Issue one command per Bash call; for git in a subdirectory use \`git -C <dir> <command>\`, or a path filter such as \`git diff -- <path>\`, with no pipe."
   fi
 fi
 
