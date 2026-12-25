@@ -55,7 +55,7 @@ if [[ -z $reason ]]; then
     reason="Redirecting output into a file is not allowed. Create or rewrite a file with the Write tool and change one with the Edit tool; to append, Edit the last lines."
   elif [[ $first =~ (^|[;&|[:space:]])(grep|rg)[[:space:]] ]]; then
     for w in $first; do
-      if [[ $w == /* && $w != "$root"* && $w != /tmp/* && $w != /home/runner/.claude/plugins/* ]]; then
+      if [[ $w =~ ^/[[:alnum:]_.~-] && $w != "$root"* && $w != /tmp/* && $w != /home/runner/.claude/plugins/* ]]; then
         reason="Search only inside the working directory ($root). Use the Grep tool with its path and glob arguments; regex alternation is written a|b there."
         break
       fi

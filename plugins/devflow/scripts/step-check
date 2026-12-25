@@ -282,8 +282,12 @@ if $hook; then
         body="Paused: needs a human answer
 
 1. The run ended without a pull request. Missing at stop: $missing."
-        [[ -n $denied ]] && body+=" Commands it was denied:
+        if [[ -n $denied ]]; then
+          body+=" No question is open: the run was denied the commands below and stopped with steps missing, so Resume needs no answer. Commands it was denied:
 $denied"
+        else
+          body+=" No question is open: the run stopped with steps missing, so Resume needs no answer."
+        fi
         body+="
    ${push_note:-No work branch to report.} Proposed default: continue from it.
 

@@ -37,6 +37,7 @@ t "a search outside the working directory is denied; inside it passes"
 guard 'grep -rn "a\|b" /home/runner/work/moho --include=*.rs -l'; denied; assert_contains "Grep tool"
 guard 'grep -rn foo /work/repo/src'; passes
 guard 'grep foo src/lib.rs'; passes
+guard 'git grep -n -E "a|hull.length / 2" -- src'; passes
 
 t "cd chained to another command is denied"
 guard 'cd /work/repo && ls'; denied
