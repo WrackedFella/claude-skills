@@ -21,7 +21,10 @@ enable auto-merge.
    widen scope, or touch the base branch is declined in the reply with the reason.
    A review blocker that carries a failing test (B1, B2) is fixed test first: the
    finding's test goes into the suite through `devflow:test-writer` in a commit of its own,
-   fails, and the fix, in a later commit, makes it pass, so the next review reruns it. Before applying a blocker's prescribed fix, run the tests of the code it touches with the
+   fails, and the fix, in a later commit, makes it pass, so the next review reruns it. Push that
+   test commit only together with its fix: a pushed head that fails CI can start a second run on
+   the branch (a CI-fix job) while this one is still working. If no fix comes, `git revert` the
+   test commit before pushing anything else. Before applying a blocker's prescribed fix, run the tests of the code it touches with the
    fix in place; when it breaks a test the PR added or the base had, do not apply it: that is
    a blocker you will not fix. A blocker you will not fix gets a reply
    whose first word is `Declined`, with the reason; the next review then routes the PR

@@ -110,5 +110,6 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0095](0095-pr-facts-ignores-the-review-gate-status.md) | `pr-facts` does not count the `Review gate` status as CI | Accepted | 2026-12-20 |
 | [D0097](0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md) | The step-check hook blocks each stop until the steps are done, up to a cap of three | Accepted | 2026-12-21 |
 | [D0098](0098-a-failed-stop-push-retries-with-a-job-lifetime-token-and-the-pause-names-what-the-remote-holds.md) | A failed stop push retries with a job-lifetime token and the pause names what the remote holds | Accepted | 2026-12-22 |
+| [D0099](0099-respond-pushes-a-failing-test-commit-only-with-its-fix.md) | `respond` pushes a failing-test commit only with its fix | Accepted | 2026-12-26 |
 | [D0100](0100-a-decision-comment-reopens-a-reviewed-head.md) | A person's `Decision` comment reopens a reviewed head, and only the refuter reads it | Accepted | 2026-12-26 |
 | [D0101](0101-a-mutant-is-equivalent-only-after-the-input-that-would-kill-it-is-sought.md) | A mutant is equivalent only after the input that would kill it has been sought | Accepted | 2026-12-26 |
