@@ -20,6 +20,8 @@ gh_stub() {
     "api repos/o/r/compare/"*) jq -cn --arg b "$BASE" '{merge_base_commit:{sha:$b}}' ;;
     "api repos/o/r/commits/"*"/check-runs"*) jq -cn --argjson c "$CHECKS" '{check_runs:$c}' ;;
     "api repos/o/r/commits/"*"/status") jq -cn --argjson s "${STATUSES:-[]}" '{statuses:$s}' ;;
+    "api repos/o/r/issues/9/comments"*) echo '[]' ;;
+    "api repos/o/r/issues/7/comments"*) echo "${ISSUE_COMMENTS:-[]}" ;;
     "api repos/o/r/pulls/9/comments"*) echo "$PR_COMMENTS" ;;
     "api repos/o/r/pulls/9/reviews"*) echo "$REVIEWS" ;;
     "api repos/o/r/pulls/9/requested_reviewers") jq -cn --argjson r "$REQUESTED" '{users: ($r | map({login: .})), teams: []}' ;;
@@ -184,6 +186,24 @@ run "$SCRIPTS/pr-facts" 9
 assert_json '.advisory' '{"reviewers":[],"pending":false,"comments":[]}'
 PR_COMMENTS='[]' REQUESTED='[]'
 export PR_COMMENTS REQUESTED
+
+t "decisions are the Decision comments of trusted people, from the PR and its issue"
+setup
+ISSUE_BODY='gate=glue'
+echo b >>app/x.txt
+HEAD=$(commit change) BASE=$base REVIEWS='[]'
+PR_COMMENTS='[
+  {"id":1,"user":{"login":"owner","type":"User"},"author_association":"OWNER","created_at":"2026-01-03T00:00:00Z","html_url":"https://x/1","body":"**Decision:** keep it"},
+  {"id":2,"user":{"login":"owner","type":"User"},"author_association":"OWNER","created_at":"2026-01-03T00:00:00Z","html_url":"https://x/2","body":"no decision yet"},
+  {"id":3,"user":{"login":"b[bot]","type":"Bot"},"author_association":"NONE","created_at":"2026-01-03T00:00:00Z","html_url":"https://x/3","body":"Decision: from a bot"},
+  {"id":4,"user":{"login":"stranger","type":"User"},"author_association":"NONE","created_at":"2026-01-03T00:00:00Z","html_url":"https://x/4","body":"Decision: from outside"}]'
+ISSUE_COMMENTS='[{"id":5,"user":{"login":"mate","type":"User"},"author_association":"COLLABORATOR","created_at":"2026-01-02T00:00:00Z","html_url":"https://x/5","body":"Decision (mate): amend"}]'
+export HEAD BASE REVIEWS PR_COMMENTS ISSUE_COMMENTS
+use_gh_stub
+run "$SCRIPTS/pr-facts" 9
+assert_json '[.decisions[] | [.author, .url]]' '[["mate","https://x/5"],["owner","https://x/1"]]'
+PR_COMMENTS='[]' ISSUE_COMMENTS='[]'
+export PR_COMMENTS ISSUE_COMMENTS
 
 t "outside comments are listed by author, time and URL, never by body"
 setup
