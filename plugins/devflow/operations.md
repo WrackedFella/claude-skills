@@ -106,7 +106,8 @@ brief:
   command. Write every file, a wiki proposal included, with the Write tool.
 - A denied command is tried in another form at most once. A second denial in the same step
   means finish it with Read, Grep, Glob, Edit or Write, or pause naming the denied commands.
-- Push the work branch after every commit; a stop loses only what is unpushed.
+- Push the work branch after every commit; a stop loses only what is unpushed. The one exception
+  is `respond`'s failing-test commit, which is pushed with its fix.
 - A reply with no tool call ends the run, and the job reports success. After a skill or
   subagent returns, its report is input: record it and start the next step in the same
   turn. End only with the final report or a pause.
