@@ -67,8 +67,16 @@ project's gate command (stated in its `CLAUDE.md`) and iterate until it passes.
 You get concrete scenarios (an input or sequence with its expected outcome) or
 surviving mutants. For each, first add a test that pins it and run it. A test that
 fails is a defect: then change the code until it and every other test pass. A test that
-passes on the first run stays, and you report it as already covered. Run the gate at
-the end.
+passes on the first run stays, and you report it as already covered.
+
+A surviving mutant's test passes on the real code, so it is worth nothing until it fails
+on the mutant: give it an input on which the two differ, and check that by running the
+mutation tool on that file, or by applying the mutant by hand and reverting it. A
+comparison mutant differs at the exact boundary value; for floats, search the
+representable values near it for one that lands on the boundary. Report a mutant as
+equivalent only with the reason no input differs.
+
+Run the gate at the end.
 
 ## Mode: refactor
 

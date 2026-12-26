@@ -293,8 +293,18 @@ Run the project's mutation command on changed code. It can run past ten minutes:
 code this work changed, send it to the builder with `Mode: challenge` to strengthen the
 tests, never weaken the code. Then run the command again: the counts you report come from
 a run on the final code, after the last builder change, including any fix from
-steps 10 and 11 (re-run it before ship when one of those changed code). A mutant you judge equivalent (no observable behavior change) gets a one-line
-justification in the PR. A mutant that cannot be tested gets the same, plus the exact exclusion line for the mutation config; never edit the config's exclusions yourself, a human adds them. Commit and push each test the mutants add. Record the tool's counts (cargo-mutants: caught / missed / unviable; Stryker: killed / survived / timeout / no-coverage).
+steps 10 and 11 (re-run it before ship when one of those changed code).
+
+A mutant is equivalent only when no input makes it behave differently. A boundary that
+looks unreachable, such as two floats being exactly equal, is not equivalent until the
+builder has looked for the input that reaches it. Where an equivalent mutant can be
+removed by rewriting the code with the same behavior and the spec's design, rewrite it
+(`Mode: refactor`). What neither a test nor a rewrite removes goes in the PR: one line
+saying why no input differs or what stops a test reaching it, plus the exact exclusion
+line for the mutation config; never edit the config's exclusions yourself, a human adds
+them. When the project's CI covers mutation, say that this check will fail on it.
+
+Commit and push each test the mutants add. Record the tool's counts (cargo-mutants: caught / missed / unviable; Stryker: killed / survived / timeout / no-coverage).
 
 ## 7. Comment audit
 
