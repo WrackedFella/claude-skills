@@ -1,6 +1,6 @@
 # D0101 A mutant is equivalent only after the input that would kill it has been sought
 
-- **Status:** Proposed, 2026-12-26.
+- **Status:** Accepted, 2026-12-26 (claude-skills #200).
 - **Decision:**
   - Orchestrate step 6: a mutant is equivalent only when no input makes it behave differently. An unreached boundary is not equivalence.
   - An equivalent mutant is rewritten away when behavior and the spec's design allow it. What remains is reported with its reason and exclusion line, and the PR says the CI mutation check will fail on it.
