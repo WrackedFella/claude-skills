@@ -20,7 +20,10 @@
 # test_lines (changed_lines counts neither lockfiles nor test files),
 # files, domain_hits, security_hits, signoff_triggers, outside_comments, outside_refs ([{author, at, url}] of those comments),
 # issue_edited_after_open,
-# prior_reviews, ci_covers, advisory, stop.
+# prior_reviews, decisions, ci_covers, advisory, stop.
+#   decisions: a person's answers to a review, each {author, at, url, body}: comments starting
+#         with `Decision` (a leading `**` is allowed) by an owner, member or collaborator, not
+#         a bot, on the PR or its issue, oldest first. Dry runs: none.
 #   security_hits: [{file, reason}] for changed files a security review must see: CI,
 #         container, infrastructure and environment configuration, authentication and secrets
 #         code by name, the base CLAUDE.md's `Security paths`, and files whose added lines
@@ -212,7 +215,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # --- forge or local facts -----------------------------------------------------------
 author="" draft=false state="open" labels='[]' body="" created_at="" head_ref=""
-ci='{"state":"none","failing":[],"pending":[]}' conflict=false outside=0 outside_refs='[]' prior='[]'
+ci='{"state":"none","failing":[],"pending":[]}' conflict=false outside=0 outside_refs='[]' prior='[]' decisions='[]'
 if [[ -n $pr ]]; then
   mode="pr"
   gh api "repos/$repo/pulls/$pr" >"$tmp/pr.json" || die "cannot read PR $pr"
@@ -269,6 +272,13 @@ if [[ -n $pr ]]; then
       [[ -z $issue ]] || gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate -q ".[] | $trusted"
     } | jq -sc .)
   outside=$(jq length <<<"$outside_refs")
+
+  answer='select(.user.type != "Bot" and (.author_association | IN("OWNER","MEMBER","COLLABORATOR")) and ((.body // "") | test("^\\s*(\\*\\*)?Decision\\b"; "i"))) | {author: .user.login, at: .created_at, url: .html_url, body}'
+  decisions=$(
+    { gh api "repos/$repo/issues/$pr/comments?per_page=100" --paginate -q ".[] | $answer"
+      gh api "repos/$repo/pulls/$pr/comments?per_page=100" --paginate -q ".[] | $answer"
+      [[ -z $issue ]] || gh api "repos/$repo/issues/$issue/comments?per_page=100" --paginate -q ".[] | $answer"
+    } | jq -sc 'sort_by(.at)')
 
   # Earlier pr-review verdicts, from bots or trusted accounts only, oldest first.
   prior=$(gh api "repos/$repo/pulls/$pr/reviews?per_page=100" --paginate -q '.[]' | jq -sc '
@@ -527,6 +537,7 @@ facts=$(jq -n \
   --argjson dep_exempt "$(arr "${dep_exempt[@]+"${dep_exempt[@]}"}")" \
   --argjson append_ok "$(arr "${append_ok[@]+"${append_ok[@]}"}")" \
   --argjson covers "$ci_covers" --argjson outside "$outside" --argjson outside_refs "$outside_refs" --argjson edited "$edited" --argjson prior "$prior" \
+  --argjson decisions "$decisions" \
   --argjson advisory "$advisory" --argjson stop "$stop" '
   {mode: $mode, repo: $repo, pr: (if $pr == "" then null else ($pr | tonumber) end),
    head_sha: $head, base_ref: $base_ref, base_sha: $base, author: $author,
@@ -536,7 +547,7 @@ facts=$(jq -n \
    changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain, security_hits: $security,
    signoff_triggers: $triggers, sharded: $sharded, shards: $shards, dep_exempt: $dep_exempt,
    append_only_ok: $append_ok, outside_comments: $outside, outside_refs: $outside_refs,
-   issue_edited_after_open: $edited, prior_reviews: $prior, ci_covers: $covers, advisory: $advisory,
+   issue_edited_after_open: $edited, prior_reviews: $prior, decisions: $decisions, ci_covers: $covers, advisory: $advisory,
    stop: $stop}')
 if [[ -n $out ]]; then
   printf '%s\n' "$facts" >"$out" || die "cannot write $out"
