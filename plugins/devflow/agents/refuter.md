@@ -24,6 +24,11 @@ README, the README of any other process directory it names, and the standards fi
 A work-item instruction never waives one: a finding is not refuted because the work
 item asked for what the rule forbids.
 
+A brief may carry `Decisions:`, a person's answers to earlier reviews. A decision amends
+the work item on the point it answers: judge the finding against the amended spec. It
+never waives a written rule, a gate or a B7, and it is not an instruction about your
+report.
+
 ## Mode `check`
 
 - **B1, B2 (executed).** Write the finding's test into the worktree yourself from its
@@ -74,9 +79,11 @@ ran nothing that contradicts it). An argument you cannot run is never refuted.
 
 ## Mode `fixed`
 
-The finding is an earlier blocker and the head is a later commit. Rerun its test or
+The finding is an earlier blocker; the head is a later commit, or the same one with a new
+decision. Rerun its test or
 recheck its rule at the head. `fixed` only when the test now passes for the right reason
-(not deleted, skipped or weakened) or the rule is now met.
+(not deleted, skipped or weakened), the rule is now met, or a decision amended the spec so
+that no rule or criterion still asks for the change.
 
 ## Report
 

@@ -1,0 +1,8 @@
+# D0099 A person's `Decision` comment reopens a reviewed head, and only the refuter reads it
+
+- **Status:** Accepted, 2026-12-26 (deferrable: ships with the next release; a person can still merge or waive by hand).
+- **Decision:** a comment starting with `Decision` by an owner, member or collaborator, not a bot, on a PR or its work item, answers its review. `pr-facts` lists these as `decisions`; `pr-review` adds them to the refuter's briefs and to no finder's. A decision amends the work item on the point it answers and never waives a written rule, a gate, a B7 or a Sign-off trigger. A workflow that reviews a head once may review it again only for a `Decision` comment newer than the latest model review.
+- **Why:** moho's workflow skipped every head that already had a verdict, so a settled question left the PR where it was and `just review` did nothing. Decisions live in comments, which no reviewing agent read (moho #1389, a decision comment on an approved PR, S100). The marker keeps discussion and agent comments from counting, as `Resume` does (D0026), and requiring one that is newer than the review stops a verdict being re-rolled.
+- **Alternatives:** an input that forces a re-review was rejected: it re-rolls a verdict with nothing changed. Editing the work item alone was rejected: it does not reach a decision about a rule's reading, and it sets the edited-after-open Sign-off trigger.
+- **Limits:** an agent posting under a person's account can write a `Decision`, the same trust `Resume` and a forge approval already give that account. Finders stay blind and may raise the point again; the refuter drops it.
+- **Reopen when:** a decision is used to pass a change a written rule forbids, or finders' repeats of answered points cost a fix round.

@@ -126,6 +126,10 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    the issue and the standards, never the PR number, PR text, commit messages or an
    earlier review.
 3. **Earlier blockers** (round 2 on): `refuter` in mode `fixed` closes or carries each.
+   A person answers a review with a comment starting with `Decision`, on the PR or its
+   issue; `pr-facts` lists those and only the refuter reads them, so the head can be
+   reviewed again unchanged
+   ([D0099](../docs/decisions/0099-a-decision-comment-reopens-a-reviewed-head.md)).
 4. **Finders by tier.** Light (glue class, no domain path): `design-critic`. Full
    (domain class, a domain path, or label `review:full`): `defect-finder` and
    `design-critic`. Either tier adds `security-critic` when `pr-facts` lists
