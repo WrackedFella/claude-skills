@@ -10,10 +10,20 @@ bash_call() { call Bash "$(jq -cn --arg c "$1" '{command:$c}')"; }
 agree() { bash_call '"${CLAUDE_PLUGIN_ROOT}/scripts/intake-agree" a.md b.md'; }
 guard() { bash_call '${CLAUDE_PLUGIN_ROOT}/scripts/test-guard --since abc123 --marker x'; }
 ship() { bash_call 'gh pr create --base dev --title "feat: x" --body-file pr.md'; }
+# A work item read and its output, as the transcript records them.
+fetched() { # body [command] [call-id]
+  local cmd=${2:-gh issue view 12 --json title,body,labels,state} id=${3:-f1}
+  call Bash "$(jq -cn --arg c "$cmd" '{command:$c}')" | jq -c --arg id "$id" '.message.content[0].id=$id'
+  jq -cn --arg id "$id" --arg b "$1" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:$id, content:({body:$b} | tojson)}]}}'
+}
+# The orchestrate skill's own text, injected as a user message, with its example header.
+skill_text() { jq -cn --rawfile t "$REPO/plugins/devflow/skills/orchestrate/SKILL.md" '{type:"user", isMeta:true, message:{content:[{type:"text", text:$t}]}}'; }
 say() { jq -cn --arg t "$1" '{type:"assistant", message:{content:[{type:"text", text:$t}]}}'; }
 
 full_run() {
-  user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes -->"
+  user "/devflow:orchestrate 12"
+  skill_text
+  fetched "<!-- board: gate=glue; eligible=yes -->"
   agent design-critic "Mode: intake"
   agent design-critic "Mode: intake"
   agree
@@ -273,7 +283,7 @@ assert_contains "ship"
 # The second stop with no PR comments and labels the item; gh is the test stub.
 export PATH="$REPO/tests/bin:$PATH" GH_LOG="$dir/gh.log"
 prs=0
-gh_stub() { case $* in "pr list"*) echo "$prs" ;; "issue edit"*) echo "$GH_TOKEN" >"${GH_LOG}.token" ;; esac; }
+gh_stub() { case $* in "pr list"*) echo "$prs" ;; "api "*"/issues/"*) echo "{\"state_reason\":\"${reason:-}\"}" ;; "api "*"/pulls"*) echo "${merged:-[]}" ;; "issue edit"*) echo "$GH_TOKEN" >"${GH_LOG}.token" ;; esac; }
 export -f gh_stub
 second() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$1" true)"; }
 
@@ -299,6 +309,32 @@ t "the second stop leaves an item alone when a PR for it is already open"
 prs=1; export prs
 second "$dir/noship.jsonl"
 grep -q '^issue comment' "$GH_LOG" && _fail "commented despite an open PR"
+
+t "the second stop leaves an item closed as completed alone"
+prs=0; reason=completed; export reason
+second "$dir/noship.jsonl"
+grep -q '^issue comment' "$GH_LOG" && _fail "paused a completed item"
+reason=not_planned
+second "$dir/noship.jsonl"
+grep -q '^issue comment' "$GH_LOG" || _fail "no pause for an item closed unfinished"
+unset reason
+
+t "the second stop leaves alone a run whose PR for this head already merged"
+landed_repo="$dir/merged-repo"; git init -q "$landed_repo"
+git -C "$landed_repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+sha=$(git -C "$landed_repo" rev-parse HEAD)
+pull() { jq -cn --arg s "$1" --arg b "$2" '[{number:1517, merged_at:"2026-12-26T00:00:00Z", head:{sha:$s}, body:$b}]'; }
+merged_stop() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/noship.jsonl" true | jq -c --arg c "$landed_repo" '.cwd=$c')"; }
+merged=$(pull "$sha" "Closes #12"); export merged
+merged_stop
+grep -q "commits/$sha/pulls" "$GH_LOG" || _fail "head not looked up: $(cat "$GH_LOG")"
+grep -q '^issue comment' "$GH_LOG" && _fail "paused a merged run"
+for other in "$(pull "$sha" "Closes #120")" "$(pull 0000000 "Closes #12")"; do
+  merged=$other
+  merged_stop
+  grep -q '^issue comment' "$GH_LOG" || _fail "no pause for a PR that is not this run's: $other"
+done
+unset merged
 
 t "the second stop leaves a paused run alone"
 prs=0
@@ -392,7 +428,9 @@ grep -q 'modes seen: tests,implement' "$DEVFLOW_HOOK_LOG" || _fail "no modes: $(
 unset DEVFLOW_HOOK_LOG
 
 refactor_run() { # header kind line, then the steps of a refactor item
-  user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes; kind=refactor -->"
+  user "/devflow:orchestrate 12"
+  skill_text
+  fetched "<!-- board: gate=glue; eligible=yes; kind=refactor -->"
   agent design-critic "Mode: intake"
   agent design-critic "Mode: intake"
   agree
@@ -432,6 +470,34 @@ assert_json .kind '"standard"'
 assert_json '.missing | index("implement") != null' 'true'
 
 t "a kind=refactor that first appears after the item was read does not change the kind"
-{ user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes -->"; user 'comment: <!-- board: gate=glue; kind=refactor -->'; agent design-critic; } >"$dir/late-kind.jsonl"
+{ user "/devflow:orchestrate 12"; fetched "<!-- board: gate=glue; eligible=yes -->"
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 12 --json body" f2; agent design-critic; } >"$dir/late-kind.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/late-kind.jsonl"
 assert_json .kind '"standard"'
+
+t "the skill's example header does not make a domain item a glue refactor"
+{ user "/devflow:orchestrate 12"; skill_text; fetched "<!-- board: gate=domain; eligible=yes -->"
+  agent design-critic; agree; } >"$dir/skilltext.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/skilltext.jsonl"
+assert_json .kind '"standard"'
+assert_json .gate_class '"domain"'
+assert_json '.required | index("test-review") != null' 'true'
+assert_json '.missing | index("implement") != null' 'true'
+
+t "only a fetch of the run's own item sets the gate class and kind"
+{ user "/devflow:orchestrate 12"; skill_text
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 120 --json body" o1
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 12 --json comments" o2
+  fetched "<!-- board: gate=glue; kind=refactor -->" "cat SKILL.md" o3
+  fetched "<!-- board: gate=domain -->"; } >"$dir/others.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/others.jsonl"
+assert_json .kind '"standard"'
+assert_json .gate_class '"domain"'
+
+t "every form of reading the item is recognised"
+for cmd in "gh issue view 12" "gh issue view 12 --repo o/r --json body -q .body" "gh issue view https://github.com/o/r/issues/12" \
+  "gh api repos/o/r/issues/12" "az boards work-item show --id 12 --output json"; do
+  { user "/devflow:orchestrate 12"; fetched "<!-- board: gate=domain -->" "$cmd"; } >"$dir/forms.jsonl"
+  run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/forms.jsonl"
+  assert_json .gate_class '"domain"'
+done
