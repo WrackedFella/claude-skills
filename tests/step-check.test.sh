@@ -283,7 +283,7 @@ assert_contains "ship"
 # The second stop with no PR comments and labels the item; gh is the test stub.
 export PATH="$REPO/tests/bin:$PATH" GH_LOG="$dir/gh.log"
 prs=0
-gh_stub() { case $* in "pr list"*) echo "$prs" ;; "issue edit"*) echo "$GH_TOKEN" >"${GH_LOG}.token" ;; esac; }
+gh_stub() { case $* in "pr list"*) echo "$prs" ;; "api "*"/issues/"*) echo "{\"state_reason\":\"${reason:-}\"}" ;; "api "*"/pulls"*) echo "${merged:-[]}" ;; "issue edit"*) echo "$GH_TOKEN" >"${GH_LOG}.token" ;; esac; }
 export -f gh_stub
 second() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$1" true)"; }
 
@@ -309,6 +309,32 @@ t "the second stop leaves an item alone when a PR for it is already open"
 prs=1; export prs
 second "$dir/noship.jsonl"
 grep -q '^issue comment' "$GH_LOG" && _fail "commented despite an open PR"
+
+t "the second stop leaves an item closed as completed alone"
+prs=0; reason=completed; export reason
+second "$dir/noship.jsonl"
+grep -q '^issue comment' "$GH_LOG" && _fail "paused a completed item"
+reason=not_planned
+second "$dir/noship.jsonl"
+grep -q '^issue comment' "$GH_LOG" || _fail "no pause for an item closed unfinished"
+unset reason
+
+t "the second stop leaves alone a run whose PR for this head already merged"
+landed_repo="$dir/merged-repo"; git init -q "$landed_repo"
+git -C "$landed_repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+sha=$(git -C "$landed_repo" rev-parse HEAD)
+pull() { jq -cn --arg s "$1" --arg b "$2" '[{number:1517, merged_at:"2026-12-26T00:00:00Z", head:{sha:$s}, body:$b}]'; }
+merged_stop() { : >"$GH_LOG"; run env GITHUB_ACTIONS=true CLAUDE_PROJECT_DIR="$dir" bash -c '"$1" --hook <<<"$2"' _ "$SCRIPTS/step-check" "$(hook_input "$dir/noship.jsonl" true | jq -c --arg c "$landed_repo" '.cwd=$c')"; }
+merged=$(pull "$sha" "Closes #12"); export merged
+merged_stop
+grep -q "commits/$sha/pulls" "$GH_LOG" || _fail "head not looked up: $(cat "$GH_LOG")"
+grep -q '^issue comment' "$GH_LOG" && _fail "paused a merged run"
+for other in "$(pull "$sha" "Closes #120")" "$(pull 0000000 "Closes #12")"; do
+  merged=$other
+  merged_stop
+  grep -q '^issue comment' "$GH_LOG" || _fail "no pause for a PR that is not this run's: $other"
+done
+unset merged
 
 t "the second stop leaves a paused run alone"
 prs=0

@@ -67,7 +67,7 @@
 # that goes through still without a PR (and not paused) never ends silently: the hook
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
 # the `agent-paused` label, unless a PR that closes the item is already open (an earlier
-# run's). Every stop of an orchestrate run also pushes the work branch (never the base
+# run's), the item is closed as completed, or a merged PR with `Closes #<n>` has this head. Every stop of an orchestrate run also pushes the work branch (never the base
 # branch; DEVFLOW_RESCUE_TOKEN, a token that outlives the run, is the fallback for a push or
 # pause the action's one-hour token can no longer make; the pause comment says what the
 # remote holds), and each decision is noted in the job summary and, when DEVFLOW_HOOK_LOG names a
@@ -283,14 +283,25 @@ if $hook; then
 
   if [[ -z $missing ]]; then note "complete run, no action"; exit 0; fi
 
+  # A PR can auto-merge before the run ends, which takes it off the open list. A merge into a
+  # feature branch leaves the item open, so the merged PR for this head is checked too.
+  landed() {
+    local head merged
+    [[ $(gh api "repos/{owner}/{repo}/issues/$issue" --jq .state_reason 2>/dev/null) != completed ]] || return 0
+    head=$(git -C "$work_dir" rev-parse -q --verify HEAD 2>/dev/null) || return 1
+    merged=$(gh api "repos/{owner}/{repo}/commits/$head/pulls" --jq ".[] | select(.merged_at != null and .head.sha == \"$head\" and ((.body // \"\") | test(\"Closes #$issue([^0-9]|\$)\"))) | .number" 2>/dev/null) || return 1
+    [[ -n $merged ]]
+  }
+
   if [[ $active == true ]]; then
     # The stop after the last block goes through; a run still without a PR pauses on its item.
     if [[ -z $issue ]]; then note "no item number; cannot pause"; fi
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
       [[ -n ${DEVFLOW_RESCUE_TOKEN:-} ]] && export GH_TOKEN=$DEVFLOW_RESCUE_TOKEN
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
-      if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"; fi
-      if [[ ${open:-0} == 0 ]]; then
+      if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"
+      elif landed; then note "#$issue already landed; no pause"
+      else
         body="Paused: needs a human answer
 
 1. The run ended without a pull request. Missing at stop: $missing."
