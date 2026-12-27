@@ -44,10 +44,12 @@
 # A run that added `agent-paused` to its item, or whose last message starts with the pause
 # comment's first line (`Paused: needs a human answer`, used where the run can't label),
 # has paused and owes no later step. A run that removed the label has resumed. The
-# gate class is read from the work item as the run fetched it (`gate=` in its board
-# header, or a `Gate class:` line); unknown skips the test-review requirement.
+# gate class is read from the work item as the run first fetched it (`gate=` in its board
+# header, or a `Gate class:` line); unknown skips the test-review requirement. Only the output
+# of a fetch of the run's own item counts (`gh issue view`, `gh api .../issues/<n>`,
+# `az boards work-item show`): skill text, prompts and files quote example headers.
 #
-# A refactor item (`kind=refactor` in the board header of the item as the run first read it)
+# A refactor item (`kind=refactor` in that fetched item's board header)
 # requires a builder `Mode: refactor` call and a `test-guard` call after the last change in
 # place of tests, test-review, implement and challenge.
 #
@@ -65,7 +67,7 @@
 # that goes through still without a PR (and not paused) never ends silently: the hook
 # pauses it, with a `Paused:` comment on the work item (missing steps, denied commands) and
 # the `agent-paused` label, unless a PR that closes the item is already open (an earlier
-# run's). Every stop of an orchestrate run also pushes the work branch (never the base
+# run's), the item is closed as completed, or a merged PR with `Closes #<n>` has this head. Every stop of an orchestrate run also pushes the work branch (never the base
 # branch; DEVFLOW_RESCUE_TOKEN, a token that outlives the run, is the fallback for a push or
 # pause the action's one-hour token can no longer make; the pause comment says what the
 # remote holds), and each decision is noted in the job summary and, when DEVFLOW_HOOK_LOG names a
@@ -81,7 +83,7 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --hook) hook=true; shift ;;
     --claude-md) claude_md=${2:?}; shift 2 ;;
-    -h|--help) sed -n "2,56p" "$0"; exit 0 ;;
+    -h|--help) sed -n "2,76p" "$0"; exit 0 ;;
     -*) usage "unknown option $1" ;;
     *) transcript=$1; shift ;;
   esac
@@ -136,10 +138,13 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
   def script_call($n): .name == "Bash" and (command_text
       | test("(^|[;&|(\n])\\s*((\\w+=\\S*|env|time|timeout|nice|bash|sh|[0-9]+)\\s+)*[\"\u0027]?(\\S*/)?" + $n + "[\"\u0027]?(\\s|$)"));
   def builder_brief: (.name == "Agent" or .name == "Task") and ((.input.subagent_type // "") | test("(^|:)builder$"));
+  # A call that returns the body of item $n (any item when the number is unknown).
+  def item_fetch($n): .type == "tool_use" and .name == "Bash" and (($n // "[0-9]+") as $id | command_text
+      | test("\\bgh +issue +view\\b[^;&|\n]*?[ /\"]" + $id + "(?![0-9])|\\bgh +api +[^;&|\n]*/issues/" + $id + "(?![0-9/])|\\baz +boards +work-item +show\\b[^;&|\n]*--id[ =]\"?" + $id + "(?![0-9])")
+        and ((test("--json[ =]") | not) or test("--json[ =]\\S*\\bbody\\b")));
   def mutation_call: .name == "Bash" and ((.input.command // "") | test("mutant|mutation|stryker"; "i"));
   . as $msgs
   | ($msgs | calls) as $calls
-  | ([ $msgs[] | select(.type == "user") | .message.content | text ] | join("\n")) as $user
   | ([ $msgs[] | select(.type == "user") | .message.content
         | if type == "string" then . elif type == "array" then map(select(.type == "text") | .text) | join("\n") else "" end ]
       | join("\n")) as $prompts
@@ -150,9 +155,15 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
       | last // "" | test("^\\s*\\**Paused: needs a human answer")) as $reported
   | ($reported or any($labels[]; test("remove-label") | not)) as $paused
   | any($labels[]; test("remove-label")) as $resumed
-  | ((($user | capture("<!--\\s*board:(?<h>[^>]*)-->").h) // "") | test("(^|[;\\s])kind\\s*=\\s*refactor\\b")) as $refactor
-  | (($user | capture("gate=(?<g>domain|glue)").g)
-      // ($user | capture("[Gg]ate class:?[`* ]*(?<g>domain|glue)").g) // "unknown") as $gate
+  | (($prompts | capture("(devflow:orchestrate[^0-9\\n]*|<command-args>\\s*|ARGUMENTS:\\s*)(?<n>[0-9]+)").n) // null) as $issue
+  | [ $calls[] | select(item_fetch($issue)) | .id // empty ] as $fetch_ids
+  # The item as first fetched: a later edit by the run changes nothing.
+  | ([ $msgs[] | select(.type == "user") | .message.content | arrays | .[]
+        | select(.type == "tool_result" and (.is_error // false | not) and (.tool_use_id as $t | any($fetch_ids[]; . == $t)))
+        | .content | text ] | first // "") as $item
+  | ((($item | capture("<!--\\s*board:(?<h>[^>]*)-->").h) // "") | test("(^|[;\\s])kind\\s*=\\s*refactor\\b")) as $refactor
+  | (($item | capture("<!--\\s*board:[^>]*\\bgate=(?<g>domain|glue)").g)
+      // ($item | capture("[Gg]ate class:?[`* ]*(?<g>domain|glue)").g) // "unknown") as $gate
   | ([ $calls | to_entries[] | select(.value as $c | ("implementer" | agent($c)) or builder($c; "implement")) | .key ] | first) as $impl
   | ([ $calls | to_entries[] | select(.value as $c | ("test-writer" | agent($c)) or builder($c; "tests")) | .key ] | first) as $first_tests
   | ([ $calls | to_entries[] | select(.value as $c | ("test-writer" | agent($c)) or ("implementer" | agent($c)) or builder($c; "")) | .key ] | last) as $last_change
@@ -188,7 +199,7 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
      + (if $docs then [ "docs" ] else [] end)
      + [ "review", "ship" ]) as $required
   | {
-      orchestrate: $orchestrate, kind: (if $refactor then "refactor" else "standard" end), issue: ($user | capture("(devflow:orchestrate[^0-9\\n]*|<command-args>\\s*|ARGUMENTS:\\s*)(?<n>[0-9]+)").n // null), paused: $paused, gate_class: $gate, required: $required,
+      orchestrate: $orchestrate, kind: (if $refactor then "refactor" else "standard" end), issue: $issue, paused: $paused, gate_class: $gate, required: $required,
       missing: (if $paused then [] else
         [ $required[] | select($done[.] | not)
           | select(. != "intake-agree" or $done.intake)
@@ -223,7 +234,8 @@ if $hook; then
     note "cannot count blocks in $state; blocking once"
     active=$(jq -r '.stop_hook_active // false' <<<"$input")
   fi
-  note "stop $((blocks + 1)), item #${issue:-unknown}, missing: ${missing:-none}, modes seen: ${modes:-none}"
+  read_as=$(jq -r '"gate=\(.gate_class) kind=\(.kind)"' <<<"$report")
+  note "stop $((blocks + 1)), item #${issue:-unknown}, $read_as, missing: ${missing:-none}, modes seen: ${modes:-none}"
 
   # Commits not yet on the remote are lost with the runner, so every stop pushes the work
   # branch. Never the base branch or a default branch; best effort.
@@ -271,14 +283,25 @@ if $hook; then
 
   if [[ -z $missing ]]; then note "complete run, no action"; exit 0; fi
 
+  # A PR can auto-merge before the run ends, which takes it off the open list. A merge into a
+  # feature branch leaves the item open, so the merged PR for this head is checked too.
+  landed() {
+    local head merged
+    [[ $(gh api "repos/{owner}/{repo}/issues/$issue" --jq .state_reason 2>/dev/null) != completed ]] || return 0
+    head=$(git -C "$work_dir" rev-parse -q --verify HEAD 2>/dev/null) || return 1
+    merged=$(gh api "repos/{owner}/{repo}/commits/$head/pulls" --jq ".[] | select(.merged_at != null and .head.sha == \"$head\" and ((.body // \"\") | test(\"Closes #$issue([^0-9]|\$)\"))) | .number" 2>/dev/null) || return 1
+    [[ -n $merged ]]
+  }
+
   if [[ $active == true ]]; then
     # The stop after the last block goes through; a run still without a PR pauses on its item.
     if [[ -z $issue ]]; then note "no item number; cannot pause"; fi
     if [[ -n $issue ]] && jq -e '.missing | index("ship")' <<<"$report" >/dev/null && command -v gh >/dev/null; then
       [[ -n ${DEVFLOW_RESCUE_TOKEN:-} ]] && export GH_TOKEN=$DEVFLOW_RESCUE_TOKEN
       open=$(gh pr list --state open --search "Closes #$issue in:body" --json number --jq length 2>/dev/null || echo 0)
-      if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"; fi
-      if [[ ${open:-0} == 0 ]]; then
+      if [[ ${open:-0} != 0 ]]; then note "open PR already closes #$issue; no pause"
+      elif landed; then note "#$issue already landed; no pause"
+      else
         body="Paused: needs a human answer
 
 1. The run ended without a pull request. Missing at stop: $missing."
