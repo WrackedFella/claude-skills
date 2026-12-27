@@ -141,6 +141,25 @@ assert_contains "Sign-off because: public API or persisted format the spec does 
 verdict --toolchain-incomplete
 assert_contains "Sign-off because: a full-tier toolchain could not run"
 
+t "a shared interface or format change needs a person only over the size limit"
+reason="Sign-off because: a large diff changes a shared interface or a persisted format"
+# sized <over_size_limit>: facts with that value.
+sized() { facts; jq -c --argjson o "$1" '.over_size_limit = $o' "$dir/facts.json" >"$dir/sized" && mv "$dir/sized" "$dir/facts.json"; find_ 0; }
+sized true
+verdict
+assert_contains "Sign-off: agent"
+verdict --shared-change
+assert_contains $'Verdict: approve\nRoute: none\nSign-off: human'
+assert_contains "$reason"
+sized false
+verdict --shared-change
+assert_contains "Sign-off: agent"
+
+t "facts without a size answer count as over the limit"
+facts; find_ 0
+verdict --shared-change
+assert_contains "$reason"
+
 t "round 2: a new blocker outside the changed lines becomes a follow-up"
 facts fix; find_ 1 '{"id":"X2","class":"B1","kind":"blocker","fix":"auto"}'
 verdict

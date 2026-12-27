@@ -5,9 +5,11 @@
 # same lines.
 #
 #   pr-verdict --facts <file> --findings <file> [--max-rounds <n>]
-#              [--security-relevant] [--undeclared-api] [--toolchain-incomplete]
+#              [--security-relevant] [--undeclared-api] [--shared-change]
+#              [--toolchain-incomplete]
 #
-# --facts      pr-facts output (head_sha, tier, signoff_triggers, prior_reviews, stop).
+# --facts      pr-facts output (head_sha, tier, signoff_triggers, over_size_limit,
+#              prior_reviews, stop).
 # --findings   {"prior_blockers": <n>, "findings": [<finding>...]}; prior_blockers is the
 #              blocker count of the latest prior review (0 or absent in round 1).
 #              A finding: {"id":"X1", "class":"B1".."B7", "kind":"blocker" |
@@ -22,7 +24,9 @@
 # Judgment flags, read by the skill and never inferred here: --security-relevant (change
 # touches authentication, input parsing at a trust boundary, unsafe or its equivalent),
 # --undeclared-api (public API or persisted format the spec does not name),
-# --toolchain-incomplete (a full-tier toolchain could not run).
+# --shared-change (changes or removes a public item that another component uses, or changes
+# a persisted or wire format, named by the spec or not), --toolchain-incomplete (a full-tier
+# toolchain could not run).
 #
 # Rules:
 #   promote   a follow-up of class B2, B4 or B6 becomes a blocker.
@@ -35,7 +39,9 @@
 #             blocker was declined, a B7 blocker is carried, a blocker survived two rounds (rounds_survived >= 2),
 #             round >= 2 with blockers >= prior_blockers while one is carried, or round > max rounds; else fix.
 #   Sign-off  human on any facts trigger, a question, a C2 or B7 finding of any kind, a
-#             judgment flag; else agent.
+#             judgment flag; else agent. --shared-change counts only on a diff over the size
+#             limit (facts over_size_limit; absent counts as over): a smaller one is read whole
+#             against its spec, and sharded review raises no size trigger on a larger one.
 #   Round     1 + the prior reviews with Route: fix.
 #
 # Output: Verdict, Route, Sign-off, Round, Blockers, Follow-ups, Questions (IDs, "none"
@@ -46,7 +52,7 @@ set -euo pipefail
 
 die() { echo "pr-verdict: $*" >&2; exit 2; }
 
-facts="" findings="" max=3 security=false api=false toolchain=false
+facts="" findings="" max=3 security=false api=false shared=false toolchain=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --facts) facts=${2:?}; shift 2 ;;
@@ -54,8 +60,9 @@ while [[ $# -gt 0 ]]; do
     --max-rounds) max=${2:?}; shift 2 ;;
     --security-relevant) security=true; shift ;;
     --undeclared-api) api=true; shift ;;
+    --shared-change) shared=true; shift ;;
     --toolchain-incomplete) toolchain=true; shift ;;
-    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,50p' "$0"; exit 0 ;;
     *) die "unknown argument $1" ;;
   esac
 done
@@ -70,7 +77,7 @@ jq -e '.findings | all(.kind | IN("blocker","followup","question")) and all(.cla
 
 jq -rn \
   --slurpfile f "$facts" --slurpfile d "$findings" --argjson max "$max" \
-  --argjson security "$security" --argjson api "$api" --argjson toolchain "$toolchain" '
+  --argjson security "$security" --argjson api "$api" --argjson shared "$shared" --argjson toolchain "$toolchain" '
   def t: . // false;
   $f[0] as $facts | $d[0] as $in
   | (1 + ([$facts.prior_reviews[]? | select(.route == "fix")] | length)) as $round
@@ -104,6 +111,7 @@ jq -rn \
       (if ($fs | any(.class == "B7")) then "a B7 security finding was confirmed" else empty end),
       (if $security then "security-relevant code" else empty end),
       (if $api then "public API or persisted format the spec does not name" else empty end),
+      (if $shared and $facts.over_size_limit != false then "a large diff changes a shared interface or a persisted format" else empty end),
       (if $toolchain then "a full-tier toolchain could not run" else empty end)
     ]) as $signoff
   | def ids: if length == 0 then "none" else map(.id) | join(" ") end;
