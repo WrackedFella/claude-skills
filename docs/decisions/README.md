@@ -114,3 +114,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0100](0100-a-decision-comment-reopens-a-reviewed-head.md) | A person's `Decision` comment reopens a reviewed head, and only the refuter reads it | Accepted | 2026-12-26 |
 | [D0101](0101-a-mutant-is-equivalent-only-after-the-input-that-would-kill-it-is-sought.md) | A mutant is equivalent only after the input that would kill it has been sought | Accepted | 2026-12-26 |
 | [D0102](0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) | `step-check` reads the gate class and kind only from the fetched work item | Accepted | 2026-12-27 |
+| [D0103](0103-a-large-diff-that-changes-a-shared-interface-or-format-needs-a-person.md) | A large diff that changes a shared interface or a persisted format needs a person | Accepted | 2026-12-27 |

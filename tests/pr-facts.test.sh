@@ -236,6 +236,7 @@ head=$(commit change)
 use_gh_stub
 run "$SCRIPTS/pr-facts" --range "$base..$head" --issue 7
 assert_json '[.changed_lines, .test_lines, .signoff_triggers]' '[5,510,[]]'
+assert_json .over_size_limit 'false'
 
 t "a large glue PR needs a person unless gate and mutation passed on the head"
 setup
@@ -253,7 +254,7 @@ CHECKS='[{"name":"Gate (linux)","status":"completed","conclusion":"success","det
 export HEAD BASE CHECKS
 use_gh_stub
 run "$SCRIPTS/pr-facts" 9
-assert_json '[.tier, .signoff_triggers]' '["light",[]]'
+assert_json '[.tier, .signoff_triggers, .over_size_limit]' '["light",[],true]'
 seq 1 3500 >app/big2.rs
 HEAD=$(commit change3) BASE=$base
 export HEAD BASE

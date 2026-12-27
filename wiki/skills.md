@@ -143,8 +143,8 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
 6. **Verdict.** Blockers B1 to B7 (wrong behavior, unmet criterion, weakened gate,
    broken written rule, changeability blocker, plan deviation, security) reject; otherwise
    approve. The skill classifies each confirmed finding and passes the findings, the
-   facts and three judgment flags (security-relevant code, undeclared public API,
-   incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
+   facts and four judgment flags (security-relevant code, undeclared public API,
+   shared-interface or format change on a large diff, incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
    and Round; the rules (never-follow-up classes, needs-decision, rounds and progress,
    questions, C2, Sign-off triggers, later-round goalposts) live in `pr-review` §4-5 and
    the script's header ([D0020](../docs/decisions/0020-verdict-from-a-script.md)). The

@@ -176,12 +176,15 @@ prescribed fix failed the refuter's `fix` mode (§4). The facts file (§1) is th
 Bash call:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/pr-verdict --facts <facts> --findings <findings> [--max-rounds $PR_REVIEW_MAX_ROUNDS] [--security-relevant] [--undeclared-api] [--toolchain-incomplete]
+${CLAUDE_PLUGIN_ROOT}/scripts/pr-verdict --facts <facts> --findings <findings> [--max-rounds $PR_REVIEW_MAX_ROUNDS] [--security-relevant] [--undeclared-api] [--shared-change] [--toolchain-incomplete]
 ```
 
-Pass the three flags only when you read the change that way: `--security-relevant`
+Pass the four flags only when you read the change that way: `--security-relevant`
 (authentication, input parsing at a trust boundary, `unsafe` or its equivalent),
 `--undeclared-api` (a public API or persisted format the spec does not name),
+`--shared-change` (the diff changes or removes a public item that code outside its own
+component uses, or changes a persisted or wire format, whether or not the spec names it;
+adding a public item alone does not count; the script applies it only over the size limit),
 `--toolchain-incomplete` (a full-tier toolchain could not run). The script never infers
 them.
 
