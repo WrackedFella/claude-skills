@@ -113,3 +113,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0099](0099-respond-pushes-a-failing-test-commit-only-with-its-fix.md) | `respond` pushes a failing-test commit only with its fix | Accepted | 2026-12-26 |
 | [D0100](0100-a-decision-comment-reopens-a-reviewed-head.md) | A person's `Decision` comment reopens a reviewed head, and only the refuter reads it | Accepted | 2026-12-26 |
 | [D0101](0101-a-mutant-is-equivalent-only-after-the-input-that-would-kill-it-is-sought.md) | A mutant is equivalent only after the input that would kill it has been sought | Accepted | 2026-12-26 |
+| [D0102](0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) | `step-check` reads the gate class and kind only from the fetched work item | Accepted | 2026-12-27 |

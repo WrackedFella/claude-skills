@@ -10,10 +10,20 @@ bash_call() { call Bash "$(jq -cn --arg c "$1" '{command:$c}')"; }
 agree() { bash_call '"${CLAUDE_PLUGIN_ROOT}/scripts/intake-agree" a.md b.md'; }
 guard() { bash_call '${CLAUDE_PLUGIN_ROOT}/scripts/test-guard --since abc123 --marker x'; }
 ship() { bash_call 'gh pr create --base dev --title "feat: x" --body-file pr.md'; }
+# A work item read and its output, as the transcript records them.
+fetched() { # body [command] [call-id]
+  local cmd=${2:-gh issue view 12 --json title,body,labels,state} id=${3:-f1}
+  call Bash "$(jq -cn --arg c "$cmd" '{command:$c}')" | jq -c --arg id "$id" '.message.content[0].id=$id'
+  jq -cn --arg id "$id" --arg b "$1" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:$id, content:({body:$b} | tojson)}]}}'
+}
+# The orchestrate skill's own text, injected as a user message, with its example header.
+skill_text() { jq -cn --rawfile t "$REPO/plugins/devflow/skills/orchestrate/SKILL.md" '{type:"user", isMeta:true, message:{content:[{type:"text", text:$t}]}}'; }
 say() { jq -cn --arg t "$1" '{type:"assistant", message:{content:[{type:"text", text:$t}]}}'; }
 
 full_run() {
-  user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes -->"
+  user "/devflow:orchestrate 12"
+  skill_text
+  fetched "<!-- board: gate=glue; eligible=yes -->"
   agent design-critic "Mode: intake"
   agent design-critic "Mode: intake"
   agree
@@ -392,7 +402,9 @@ grep -q 'modes seen: tests,implement' "$DEVFLOW_HOOK_LOG" || _fail "no modes: $(
 unset DEVFLOW_HOOK_LOG
 
 refactor_run() { # header kind line, then the steps of a refactor item
-  user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes; kind=refactor -->"
+  user "/devflow:orchestrate 12"
+  skill_text
+  fetched "<!-- board: gate=glue; eligible=yes; kind=refactor -->"
   agent design-critic "Mode: intake"
   agent design-critic "Mode: intake"
   agree
@@ -432,6 +444,34 @@ assert_json .kind '"standard"'
 assert_json '.missing | index("implement") != null' 'true'
 
 t "a kind=refactor that first appears after the item was read does not change the kind"
-{ user "/devflow:orchestrate 12 <!-- board: gate=glue; eligible=yes -->"; user 'comment: <!-- board: gate=glue; kind=refactor -->'; agent design-critic; } >"$dir/late-kind.jsonl"
+{ user "/devflow:orchestrate 12"; fetched "<!-- board: gate=glue; eligible=yes -->"
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 12 --json body" f2; agent design-critic; } >"$dir/late-kind.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/late-kind.jsonl"
 assert_json .kind '"standard"'
+
+t "the skill's example header does not make a domain item a glue refactor"
+{ user "/devflow:orchestrate 12"; skill_text; fetched "<!-- board: gate=domain; eligible=yes -->"
+  agent design-critic; agree; } >"$dir/skilltext.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/skilltext.jsonl"
+assert_json .kind '"standard"'
+assert_json .gate_class '"domain"'
+assert_json '.required | index("test-review") != null' 'true'
+assert_json '.missing | index("implement") != null' 'true'
+
+t "only a fetch of the run's own item sets the gate class and kind"
+{ user "/devflow:orchestrate 12"; skill_text
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 120 --json body" o1
+  fetched "<!-- board: gate=glue; kind=refactor -->" "gh issue view 12 --json comments" o2
+  fetched "<!-- board: gate=glue; kind=refactor -->" "cat SKILL.md" o3
+  fetched "<!-- board: gate=domain -->"; } >"$dir/others.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/others.jsonl"
+assert_json .kind '"standard"'
+assert_json .gate_class '"domain"'
+
+t "every form of reading the item is recognised"
+for cmd in "gh issue view 12" "gh issue view 12 --repo o/r --json body -q .body" "gh issue view https://github.com/o/r/issues/12" \
+  "gh api repos/o/r/issues/12" "az boards work-item show --id 12 --output json"; do
+  { user "/devflow:orchestrate 12"; fetched "<!-- board: gate=domain -->" "$cmd"; } >"$dir/forms.jsonl"
+  run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/forms.jsonl"
+  assert_json .gate_class '"domain"'
+done
