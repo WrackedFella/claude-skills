@@ -43,16 +43,21 @@ in Actions runs.
 ## `plugins/devflow/scripts/card`
 
 ```
+card link <issue-number> <blocker-number>
 card publish <feature-issue-number> <title> <body-file> [--label <name>]... [--board <owner> <number> <Field>=<Option>...]
 ```
 
-Creates the issue, links it as a sub-issue of the feature, optionally sets board fields,
+`link` marks an issue as blocked by another, which `board next` and a queue workflow
+honor. `publish` creates the issue, links it as a sub-issue of the feature, optionally sets board fields,
 and prints `#<n> <url>`. Exit `5` means the board part was unreachable: the issue is
 still filed and linked, and only its board fields are missing.
 
 ## Board header
 
-With `Board header: yes` in the project's `CLAUDE.md`, an issue body may start with `<!-- board: gate=domain; eligible=yes; priority=P2 -->`. The project's automation (for moho, the Board sync `Fields` job) applies Gate class, Agent-eligible and Priority from it when the issue is opened or its body edited, and sets Status to Backlog if the item has none. Values match option names ignoring case; unknown keys or values fail the run. Ready is never set from the header. This lets a cloud thread, which cannot use GraphQL, file a fully described card; the automation spends 2 to 3 requests per card against one token instead of a per-field script.
+With `Board header: yes` in the project's `CLAUDE.md`, an issue body may start with `<!-- board: gate=domain; eligible=yes; priority=P2 -->`. The project's automation (for moho, the Board sync `Fields` job) applies Gate class, Agent-eligible and Priority from it when the issue is opened or its body edited, and sets Status to Backlog if the item has none. Values match option names ignoring case; unknown keys or values fail the run. This lets a cloud thread, which cannot use GraphQL, file a fully described card; the automation spends 2 to 3 requests per card against one token instead of a per-field script.
+
+The header's automation may also advance Status: moho's moves a card to Ready once its
+body has a tech spec and its header a gate class.
 
 ## Unreachable board
 
@@ -68,3 +73,12 @@ publish). When it happens:
   Agent-eligible is half-published. The card stays a local draft (`Status: Draft`,
   intended gate class and labels, full spec) for a full-access session to file with `/devflow:publish`.
 - `refine` is unaffected: it never touches the board.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Chain slots and start order | [D0030](../docs/decisions/0030-chain-stops-at-human-driven-cards.md), [D0057](../docs/decisions/0057-chain-slots-count-active-items-and-start-by-priority.md) |
+| The queue and its advancer | [D0027](../docs/decisions/0027-chains-are-queued-dependencies.md), [D0028](../docs/decisions/0028-chain-advances-on-events-with-a-cron-backstop.md) |

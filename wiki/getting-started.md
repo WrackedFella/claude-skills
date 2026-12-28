@@ -63,8 +63,9 @@ Moho's `CLAUDE.md` section, abbreviated:
 - **Planning:** index `_todo/README.md`, rules `_todo/_STANDARDS.md`.
 - **Generate command:** `just assets` (rebuilds committed generated assets).
 - **Environment setup command:** `bash scripts/cloud-tools.sh` (cloud threads only).
-- **Domain-logic paths:** rules in `moho_game`, `moho_core`.
-- **Human review points:** `Card review: required`, `Domain-test review: agent`.
+- **Domain-logic paths:** `moho_core/**`, `flagstone_game/**`, and others.
+- **Human review points:** `Card review: domain`, `Domain-test review: agent`.
+- **Queue label:** `agent-queued`.
 - **Docs directory:** `wiki/`, conventions in `wiki/README.md`.
 ```
 
@@ -97,8 +98,8 @@ features and cards live, the ID format (`<LINE>-F<n>-<NN>`), the card template
 (acceptance criteria and tech spec), statuses, and when drafts are deleted. Moho's are in
 `_todo/_STANDARDS.md`.
 
-Create the labels the skills use: `feature`, `agent-ready`, and one label per product
-line. Issue templates for a feature and a work item keep published issues uniform
+Create the labels the skills use: `feature`, `agent-ready`, `agent-paused`, the `Queue
+label` if declared, and one label per product line. Issue templates for a feature and a work item keep published issues uniform
 (`.github/ISSUE_TEMPLATE/` in Moho).
 
 ## 5 Set up the board (optional)
@@ -114,7 +115,8 @@ Agents cannot write the board from cloud threads or Actions; drafts filed withou
 later published with `/devflow:publish`. Moho moves Status with a
 workflow instead (`.github/workflows/board-sync.yml`): it reacts to PR and issue events
 and moves Status forward only, using a repository secret `BOARD_TOKEN` (a classic personal
-access token with the `repo` and `project` scopes). Ready and Agent-eligible stay human-set.
+access token with the `repo` and `project` scopes). Its `Fields` job also applies the
+[board header](board.md#board-header), including Ready.
 
 ## 6 Add GitHub Actions workflows (optional)
 
@@ -125,6 +127,12 @@ For unattended runs ([Runtimes](runtimes.md#unattended-runs)). Moho's examples:
 | `claude.yml` | Label `agent-ready` on an issue; manual dispatch with an issue number | `/devflow:refine` for a `feature` issue, otherwise `/devflow:orchestrate` |
 | `claude-comment.yml` | `@claude` comment by an owner, member or collaborator | Small jobs such as resolving a merge conflict |
 | `board-sync.yml` | PR and issue events | Moves board Status |
+| `pr-review.yml` | PR opened or ready, green CI on an unreviewed head | `/devflow:pr-review`, then `respond` on `Route: fix`, then the merge step |
+| `review-gate.yml` | PR events | Holds a required commit status until the head has a verdict |
+| `ci-fix.yml` | Red CI | Fixes the failing checks |
+| `conflicts.yml` | Push to the base branch | Resolves agent PRs that now conflict |
+| `chain.yml` | Issue closed, queue label added, run finished, schedule | Starts queued cards whose blockers closed |
+| `wiki-fold.yml` | Daily | `/devflow:wiki fold` |
 
 `claude.yml` uses `anthropics/claude-code-action@v1`, loading the plugin with
 `plugin_marketplaces` and `plugins: devflow@claude-skills`. Settings that matter:
@@ -133,7 +141,7 @@ For unattended runs ([Runtimes](runtimes.md#unattended-runs)). Moho's examples:
 - **Foreground subagents:** `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"` and an appended
   system prompt saying the run ends when the agent stops.
 - **Budgets:** `--max-turns` (100 for refine, 200 for orchestrate) and `timeout-minutes`
-  (30 and 60).
+  (30 and 180).
 - **Allow-list:** `--allowedTools` limited to what the skills need (`git`, the gate runner,
   `gh issue`, `gh pr`, `Edit`, `Write`, `Task`, `Skill`, and `rm` for scratch files).
   Compound shell commands are denied by an allow-list, which costs turns. Pair it with
@@ -144,8 +152,8 @@ For unattended runs ([Runtimes](runtimes.md#unattended-runs)). Moho's examples:
 - **Concurrency:** one run per issue.
 - **Plugin version:** the action rejects a ref on `plugin_marketplaces`, so the runner
   follows the marketplace's default branch.
-- **Chained runs:** labels applied with the default token start no workflow, so the refine
-  job dispatches an orchestrate run per card it labeled.
+- **Chained runs:** labels applied with the default token start no workflow, so a queue
+  workflow dispatches each run itself.
 
 Workflow file edits need a human merge.
 
@@ -242,3 +250,14 @@ section and evidence before trusting a pass.
 
 Try the flow on one small `glue` card first and read the PR it produces before
 relaxing any review point.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Cloud refresh takes a stamp bump | [D0023](../docs/decisions/0023-stale-plugin-check.md), [D0024](../docs/decisions/0024-cloud-refresh-needs-one-tap.md) |
+| Branch rules | [D0014](../docs/decisions/0014-rulesets-in-both-repos.md), [D0015](../docs/decisions/0015-moho-ruleset-per-branch.md) |
+| What `setup` writes | [D0065](../docs/decisions/0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) |
+| Release model | [D0079](../docs/decisions/0079-devflow-changes-integrate-on-dev-and-release-in-batches.md) |

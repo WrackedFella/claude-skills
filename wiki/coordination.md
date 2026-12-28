@@ -25,6 +25,11 @@ hold design discussion, planning and implementation.
   repo, so it sees only what is committed. Hand-offs travel through issues and the
   board, not project files. Independent cards may run in parallel; cards that depend on
   each other or share files run in sequence or on a feature integration branch.
+- **Ordered cards queue.** Order is `blocked by` on the issues. With a `Queue label`, an
+  approved card waits under it and the project's queue workflow starts it once every
+  blocker closes. Cards merge into the base branch one by one.
+- **Shared doc pages change by proposal.** A page listed under `Wiki shared pages` is
+  folded from per-item proposal files, so two PRs never conflict on it.
 - **Parallelism is bounded by review.** Add threads only while the review queue stays
   short; human review is the bottleneck, not agents.
 - **Approval precedes implementation.** Planning threads leave cards as drafts for
@@ -55,3 +60,15 @@ Agents implement exactly what the card says, so vague cards produce vague code.
 - Give every acceptance scenario an observable or assertable `Then`.
 - State what is out of scope.
 - Put anything checkable only by hand under Verification.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Chains are queued dependencies, advanced by script | [D0027](../docs/decisions/0027-chains-are-queued-dependencies.md), [D0028](../docs/decisions/0028-chain-advances-on-events-with-a-cron-backstop.md), [D0029](../docs/decisions/0029-chain-cards-merge-into-dev.md), [D0030](../docs/decisions/0030-chain-stops-at-human-driven-cards.md), [D0057](../docs/decisions/0057-chain-slots-count-active-items-and-start-by-priority.md) |
+| No start on an overlapping footprint | [D0054](../docs/decisions/0054-footprint-aware-start.md) |
+| Conflicts resolved only when present | [D0031](../docs/decisions/0031-conflicts-resolved-only-when-present.md), [D0053](../docs/decisions/0053-a-conflict-is-not-a-review-blocker.md) |
+| No feature integration branches by default | [D0052](../docs/decisions/0052-feature-branches-do-not-fix-merge-churn.md) |
+| Shared wiki pages | [D0055](../docs/decisions/0055-shared-wiki-pages-change-by-proposal.md) |
