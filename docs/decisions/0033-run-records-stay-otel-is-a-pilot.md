@@ -1,6 +1,6 @@
 # D0033 Run records stay the per-issue usage source; OpenTelemetry export is piloted for what they cannot see
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-19 (moho #1097; export secrets set). Proposed 2026-11-27. The keep, widen or drop decision after ten runs is still open.
 - **Decision:**
   - The `RUN-RECORD` line (moho #863) stays the per-issue, per-model record of `claude.yml` runs.
   - OpenTelemetry export is not adopted as a replacement. It is piloted on one lane (moho `claude.yml` orchestrate) and on the shared cloud environment, to answer three questions the records cannot: exact per-step output tokens, tool failures and latency, and usage of sessions that are not Actions runs.

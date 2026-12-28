@@ -1,6 +1,6 @@
 # D0066 The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records
 
-- **Status:** Proposed, 2026-11-30. Amends D0034 (backend).
+- **Status:** Accepted, 2026-12-19 (the maintainer created the stack and set the secrets). Proposed 2026-11-30. Amends D0034 (backend).
 - **Decision:**
   - Grafana Cloud Free stays the backend for the OpenTelemetry spend dashboard. It is a permanent plan: the 14-day trial sends unlimited data, then the stack moves to Free and the limits apply (S64).
   - A self-hosted `grafana/otel-lgtm` container is not the default. It is the fallback if the Free limits bind.

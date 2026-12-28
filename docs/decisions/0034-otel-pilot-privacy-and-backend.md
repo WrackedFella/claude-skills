@@ -1,6 +1,6 @@
 # D0034 The OpenTelemetry pilot exports metrics and API events only, to Grafana Cloud Free
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-19 (moho #1097; export secrets set). Proposed 2026-11-27.
 - **Decision:**
   - **Signals:** metrics and `api_request`, `api_error`, `tool_result` events. Traces (beta) are off.
   - **Content gates stay at their defaults (off):** `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`. A gate on a public repository's run is a standing prohibition, not a per-run choice.
