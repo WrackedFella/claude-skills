@@ -1,6 +1,6 @@
 # D0042 Code-index MCPs and alternative harnesses are not adopted; the GitNexus licence is flagged
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-11-27.
 - **Decision:**
   - No new code-indexing or semantic-retrieval MCP (Serena, claude-context, jCodeMunch, tokensave, Semble, ast-grep-mcp) is added. Claude Code's own lead moved from embeddings to agentic search for stale-index and permission reasons (S43). Revisit one candidate (Semble) only if D0040 shows exploratory `Read`/`Grep` above 20% of builder context.
   - Alternative harnesses (OpenCode with `opencode-dcp`, Aider's repo map) are not adopted: devflow runs on `claude-code-action` and the Claude subscription token; `opencode-dcp` is OpenCode-only and AGPL, and says it can raise cache misses (S44).

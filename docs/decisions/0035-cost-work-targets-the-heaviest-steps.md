@@ -1,6 +1,6 @@
 # D0035 Cost work targets the builder, the orchestrator loop and intake first
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-11-27.
 - **Decision:** Cost changes are ranked by share of recorded spend, then by quality risk, and each names the eval tier that proves it (D0010, D0011; quality first, D0001).
   - **Order of spend (orchestrate, 36 runs):** builder 37%, orchestrator main loop 26%, intake (Opus) 15%, reviewer (Opus) 9%, test-critic 4%, Explore 3%, wiki 2%, comment-audit 2%. PR review and fix rounds are a further 32% of recorded spend, over orchestrate's 68%.
   - **Ranked plan:**

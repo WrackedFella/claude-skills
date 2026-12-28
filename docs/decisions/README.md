@@ -5,6 +5,13 @@ decision can be re-examined later without re-deriving it. One file per decision;
 [sources.md](sources.md) is the shared bibliography and lists which decisions cite
 each source.
 
+Any decision about how the workflow runs gets a record, in the PR that makes the
+change, or in a claude-skills PR when the change is in a consuming repository or is a
+setting with no PR. This covers skills, agents, hooks, gates, CI, run options and
+merge rules, not only research spikes. A change that alters what a wiki page describes
+updates that page in the same PR; for a change made outside this repository, the PR
+that records the decision updates this wiki.
+
 A record states the decision, the evidence (eval sets, runs, PRs), the sources, and
 the condition that would reopen it. A decision that is replaced keeps its file with
 status `Superseded by DNNNN`; the replacement links back.
@@ -32,9 +39,9 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0017](0017-agent-merge-step.md) | The PR review workflow merges an eligible agent PR, pinned to the reviewed SHA | Accepted | 2026-11-21 |
 | [D0018](0018-skill-scripts-on-allow-list.md) | Every script a skill calls is on the runner's allow-list, and deciding scripts are checked | Accepted | 2026-11-23 |
 | [D0019](0019-fix-loop-under-test-guard.md) | The review fix loop runs under the test guard | Accepted | 2026-11-23 |
-| [D0020](0020-verdict-from-a-script.md) | The PR review's verdict lines are computed by a script | Accepted | 2026-11-23 |
+| [D0020](0020-verdict-from-a-script.md) | The PR review's verdict lines are computed by a script | Accepted | 2026-11-24 |
 | [D0021](0021-wiki-does-not-restate-skills.md) | The wiki explains and links; it does not restate a skill's procedure | Accepted | 2026-11-23 |
-| [D0022](0022-entry-point-skills-not-model-invocable.md) | Entry-point skills start only when named; plugin agents carry no hooks | Accepted | 2026-11-23 |
+| [D0022](0022-entry-point-skills-not-model-invocable.md) | Entry-point skills start only when named; plugin agents carry no hooks | Accepted | 2026-11-24 |
 | [D0023](0023-stale-plugin-check.md) | A SessionStart hook reports a stale devflow; a cloud environment refreshes by a setup-script change | Accepted | 2026-11-23 |
 | [D0024](0024-cloud-refresh-needs-one-tap.md) | Nothing outside a session can refresh a cloud environment's devflow; staleness is detected and a stamp bump is one approval | Accepted | 2026-11-23 |
 | [D0025](0025-advisory-reviewer-comments-go-to-the-refuter.md) | An advisory reviewer's comments are candidates for the refuter, never findings; the trial counts what only it found | Accepted | 2026-11-24 |
@@ -45,18 +52,18 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0030](0030-chain-stops-at-human-driven-cards.md) | A chain stops at a human-driven card and runs at most a set number of cards at once | Accepted | 2026-11-25 |
 | [D0031](0031-conflicts-resolved-only-when-present.md) | An agent PR's conflict with the base is resolved by a run only when one exists | Accepted | 2026-11-25 |
 | [D0032](0032-pr-review-resumes-after-usage-limit.md) | A PR review the usage limit cut off is dispatched again after the reset | Accepted | 2026-11-26 |
-| [D0033](0033-run-records-stay-otel-is-a-pilot.md) | Run records stay the per-issue usage source; OpenTelemetry export is piloted for what they cannot see | Proposed | 2026-11-27 |
-| [D0034](0034-otel-pilot-privacy-and-backend.md) | The OpenTelemetry pilot exports metrics and API events only, to Grafana Cloud Free | Proposed | 2026-11-27 |
-| [D0035](0035-cost-work-targets-the-heaviest-steps.md) | Cost work targets the builder, orchestrator loop and intake first | Proposed | 2026-11-27 |
+| [D0033](0033-run-records-stay-otel-is-a-pilot.md) | Run records stay the per-issue usage source; OpenTelemetry export is piloted for what they cannot see | Accepted | 2026-12-19 |
+| [D0034](0034-otel-pilot-privacy-and-backend.md) | The OpenTelemetry pilot exports metrics and API events only, to Grafana Cloud Free | Accepted | 2026-12-19 |
+| [D0035](0035-cost-work-targets-the-heaviest-steps.md) | Cost work targets the builder, orchestrator loop and intake first | Accepted | 2026-12-27 |
 | [D0036](0036-cut-early-tool-output-and-scope-agent-context.md) | Context cuts target early tool output, re-reads and critic context | Proposed | 2026-11-27 |
-| [D0037](0037-later-review-rounds-read-the-delta.md) | PR-review rounds 2+ read the delta | Rejected | 2026-11-27 |
-| [D0038](0038-cost-levers-held-back.md) | Cost levers held back until evidence supports them | Proposed | 2026-11-27 |
-| [D0039](0039-no-third-party-context-compressors.md) | No third-party output compressor, prompt proxy or compression MCP is adopted | Proposed | 2026-11-27 |
+| [D0037](0037-later-review-rounds-read-the-delta.md) | PR-review rounds 2+ read the delta | Rejected | 2026-11-30 |
+| [D0038](0038-cost-levers-held-back.md) | Cost levers held back until evidence supports them | Accepted | 2026-12-27 |
+| [D0039](0039-no-third-party-context-compressors.md) | No third-party output compressor, prompt proxy or compression MCP is adopted | Accepted | 2026-12-27 |
 | [D0040](0040-measure-cache-misses-and-tool-bytes.md) | Measure cache misses and tool-result bytes per tool before any new cut | Accepted | 2026-11-27 |
 | [D0041](0041-trim-by-hook-not-by-prose.md) | Context trimming is a devflow hook on documented seams, scoped by D0040's data | Proposed | 2026-11-27 |
-| [D0042](0042-code-index-and-harness-tools-not-adopted.md) | Code-index MCPs and alternative harnesses are not adopted; GitNexus licence flagged | Proposed | 2026-11-27 |
+| [D0042](0042-code-index-and-harness-tools-not-adopted.md) | Code-index MCPs and alternative harnesses are not adopted; GitNexus licence flagged | Accepted | 2026-12-27 |
 | [D0043](0043-gitnexus-stays-as-a-quality-tool.md) | GitNexus stays as an impact-analysis tool, not a context-saving one | Superseded by D0060 | 2026-11-27 |
-| [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Proposed | 2026-11-27 |
+| [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Accepted | 2026-12-27 |
 | [D0045](0045-card-prs-keep-their-own-review.md) | Card PRs keep their own review; feature-branch batching is not adopted as the default | Accepted | 2026-11-27 |
 | [D0046](0046-test-batched-review-by-replay.md) | A feature-level review is tested by replaying merged features through the dry-run review | Accepted; one-feature result recorded | 2026-11-27 |
 | [D0047](0047-declared-deviations-route-to-a-person.md) | A blocker on a declared deviation routes to a person unless its reason is refuted by a run; the fix loop never applies the rest | Accepted | 2026-11-28 |
@@ -74,11 +81,11 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
 | [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Accepted | 2026-11-30 |
 | [D0061](0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) | pr-review writes its review to a file first; the workflow can post it with a fresh token | Accepted | 2026-11-30 |
-| [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
+| [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Accepted | 2026-12-27 |
 | [D0063](0063-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Accepted | 2026-11-30 |
 | [D0064](0064-path-settings-and-comment-references-are-checked.md) | Path settings and comment references are checked by scripts, not prose | Accepted | 2026-11-30 |
 | [D0065](0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) | A setup skill writes devflow's baseline into a repository, and the gate runs at Stop | Accepted | 2026-11-30 |
-| [D0066](0066-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Proposed | 2026-11-30 |
+| [D0066](0066-spend-backend-is-grafana-cloud-free.md) | The spend dashboard stays on Grafana Cloud Free; a local stack is not the default; history lives in run records | Accepted | 2026-12-19 |
 | [D0067](0067-progress-dashboard-is-project-views-first.md) | Work progress is shown by saved GitHub Project views first; a custom page is built only for what they cannot show | Superseded by D0068 | 2026-11-30 |
 | [D0068](0068-progress-dashboard-is-a-pages-snapshot-with-a-json-contract.md) | Work progress is a scheduled JSON snapshot with a Pages view; supersedes D0067 | Accepted | 2026-11-30 |
 | [D0069](0069-eval-sets-are-batched-and-start-in-a-fresh-window.md) | Eval sets test batched changes, bisect only on a regression, and start in a fresh usage window | Accepted | 2026-11-30 |
@@ -86,7 +93,7 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0071](0071-replays-are-graded-deterministically-first.md) | Replays are graded by deterministic checks first; the model review grades only what passes them | Accepted | 2026-11-30 |
 | [D0072](0072-replays-cannot-reach-the-merged-answer.md) | Replays cannot reach the merged answer, and a replay that did is flagged | Accepted | 2026-11-30 |
 | [D0073](0073-builder-cache-rewrites-are-timed-before-any-cost-change.md) | Builder cache rewrites are timed against tool gaps before any cost change is built | Proposed | 2026-12-01 |
-| [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Proposed | 2026-12-01 |
+| [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Accepted | 2026-12-27 |
 | [D0075](0075-scoped-loop-and-ranged-reads-queued-after-the-freeze.md) | A scoped test loop and ranged reads in the builder are queued for a standard-tier run after the freeze | Proposed | 2026-12-01 |
 | [D0076](0076-a-red-or-unrun-gate-at-ship-is-a-pause.md) | A red or unrun gate at ship is a pause | Accepted | 2026-12-01 |
 | [D0077](0077-only-a-prompt-that-invokes-orchestrate-makes-a-run-an-orchestrate-run.md) | Only a prompt that invokes orchestrate makes a run an orchestrate run | Accepted | 2026-12-01 |
@@ -96,18 +103,19 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0081](0081-measured-eval-noise-floor.md) | Measured eval noise floor: a standard set detects only pass gaps of 3 of 10 and cost shifts beyond ±13% | Accepted | 2026-12-02 |
 | [D0082](0082-plugin-eval-is-tested-as-a-unit-tier-before-adoption.md) | `claude plugin eval` is a unit tier for skills the replays never load | Accepted | 2026-12-04 |
 | [D0083](0083-the-unit-eval-runs-on-covered-changes-and-every-release.md) | The unit eval runs on pull requests that touch what it covers, and on every release | Accepted | 2026-12-04 |
-| [D0084](0084-anthropic-builtins-are-called-or-mined-never-swapped-for-a-gated-role.md) | Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role | Proposed | 2026-12-04 |
-| [D0085](0085-prompt-audit-and-skill-doctor-run-once-on-the-plugin.md) | `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step | Done (trial) | 2026-12-04 |
-| [D0086](0086-advisor-tool-is-tested-on-the-orchestrator-as-a-cost-and-quality-lever.md) | The advisor tool is tested on the orchestrator as a cost and quality lever | Planned | 2026-12-04 |
-| [D0087](0087-review-toolkit-rubrics-are-mined-into-test-critic-first.md) | `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait | Proposed | 2026-12-04 |
-| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Proposed | 2026-12-04 |
+| [D0084](0084-anthropic-builtins-are-called-or-mined-never-swapped-for-a-gated-role.md) | Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role | Accepted | 2026-12-27 |
+| [D0085](0085-prompt-audit-and-skill-doctor-run-once-on-the-plugin.md) | `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step | Accepted | 2026-12-04 |
+| [D0086](0086-advisor-tool-is-tested-on-the-orchestrator-as-a-cost-and-quality-lever.md) | The advisor tool is tested on the orchestrator as a cost and quality lever | Accepted | 2026-12-04 |
+| [D0087](0087-review-toolkit-rubrics-are-mined-into-test-critic-first.md) | `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait | Accepted | 2026-12-04 |
+| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Superseded by D0114 | 2026-12-27 |
 | [D0089](0089-the-step-check-net-covers-every-headless-run-not-only-actions.md) | The `step-check` Stop hook enforces in every headless run, not only in Actions | Accepted | 2026-12-04 |
 | [D0090](0090-post-run-push-and-guard-coverage-from-field-runs.md) | The workflow pushes the work branch after the run, and bash-guard covers the denials field runs still made | Accepted | 2026-12-04 |
 | [D0091](0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) | A refactor item swaps the red-green steps for a behavior guard; only a person sets the kind | Accepted | 2026-12-04 |
 | [D0092](0092-card-review-domain-lets-glue-cards-skip-approval.md) | `Card review: domain` lets glue cards skip approval; domain cards wait for a person | Accepted | 2026-12-19 |
 | [D0093](0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md) | A gate-list addition and a Cargo change with no new external package are not Sign-off triggers | Accepted | 2026-12-19 |
-| [D0094](0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md) | A diff past the size limit is reviewed in shards plus an integration pass, behind a setting | Proposed | 2026-12-19 |
+| [D0094](0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md) | A diff past the size limit is reviewed in shards plus an integration pass, behind a setting | Accepted | 2026-12-27 |
 | [D0095](0095-pr-facts-ignores-the-review-gate-status.md) | `pr-facts` does not count the `Review gate` status as CI | Accepted | 2026-12-20 |
+| [D0096](0096-pr-post-retries-a-forge-5xx-and-keeps-an-unposted-review.md) | `pr-post` retries a forge 5xx and keeps an unposted review | Accepted | 2026-12-21 |
 | [D0097](0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md) | The step-check hook blocks each stop until the steps are done, up to a cap of three | Accepted | 2026-12-21 |
 | [D0098](0098-a-failed-stop-push-retries-with-a-job-lifetime-token-and-the-pause-names-what-the-remote-holds.md) | A failed stop push retries with a job-lifetime token and the pause names what the remote holds | Accepted | 2026-12-22 |
 | [D0099](0099-respond-pushes-a-failing-test-commit-only-with-its-fix.md) | `respond` pushes a failing-test commit only with its fix | Accepted | 2026-12-26 |
@@ -115,3 +123,14 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0101](0101-a-mutant-is-equivalent-only-after-the-input-that-would-kill-it-is-sought.md) | A mutant is equivalent only after the input that would kill it has been sought | Accepted | 2026-12-26 |
 | [D0102](0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) | `step-check` reads the gate class and kind only from the fetched work item | Accepted | 2026-12-27 |
 | [D0103](0103-a-large-diff-that-changes-a-shared-interface-or-format-needs-a-person.md) | A large diff that changes a shared interface or a persisted format needs a person | Accepted | 2026-12-27 |
+| [D0104](0104-runner-time-is-cut-only-where-nothing-gates.md) | moho cuts runner time only where no gate depends on the run | Accepted | 2026-12-27 |
+| [D0105](0105-non-domain-mutation-testing-runs-as-a-nightly-slice.md) | Mutation testing outside the domain paths runs as a nightly slice | Accepted | 2026-12-27 |
+| [D0106](0106-actions-are-pinned-except-claude-code-action.md) | Actions are pinned to commits; `claude-code-action` stays on its moving tag | Accepted | 2026-12-27 |
+| [D0107](0107-each-role-uses-the-latest-model-of-its-family.md) | Each role uses the latest released model of its family | Accepted | 2026-12-25 |
+| [D0108](0108-new-functions-over-100-lines-fail-the-gate.md) | New functions over 100 lines fail the gate; complexity scores do not gate | Accepted | 2026-12-27 |
+| [D0109](0109-refactoring-candidates-are-listed-weekly.md) | Refactoring candidates are listed weekly and file nothing | Accepted | 2026-12-27 |
+| [D0110](0110-a-thread-merges-the-text-the-user-approved.md) | A thread merges text the user approved in it | Accepted | 2026-12-27 |
+| [D0111](0111-merging-into-dev-needs-a-review-verdict-on-the-head.md) | Merging into `dev` needs a review verdict on the current head, and the review starts when CI completes | Accepted | 2026-12-19 |
+| [D0112](0112-the-workflow-finishes-what-a-long-run-could-not.md) | The workflow finishes what a run over the token's hour could not | Accepted | 2026-12-27 |
+| [D0113](0113-auto-merge-covers-every-eligible-agent-pr.md) | Auto-merge covers every eligible agent PR, domain included | Accepted | 2026-12-19 |
+| [D0114](0114-claude-security-may-be-run-and-called-but-not-copied.md) | `claude-security` may be run and called, but none of it is copied here; `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |

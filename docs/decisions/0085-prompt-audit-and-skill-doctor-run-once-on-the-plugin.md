@@ -1,6 +1,6 @@
 # D0085 `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step
 
-- **Status:** Done as a trial, 2026-12-04 (Justin: run now). Not adopted as a release step.
+- **Status:** Accepted, 2026-12-04 (the maintainer: run now). Trial run; not adopted as a release step.
 - **Decision:**
   - **Trial.** One local run of `/doctor prompt-audit` on `plugins/devflow` (skills, agents, scripts' prompts) and one `/skill-doctor`, from a checkout of `dev`. Output is a diff and a context-cost table, not a commit.
   - **Triage.** Each proposed edit is accepted, rejected or deferred by a reviewer, with the reason. Accepted edits are batched into one pull request into `dev` that declares its areas (D0079); the unit tier runs on the covered paths (D0083), and edits to orchestrate, builder or pr-review prompts wait for the next release's replay set.
