@@ -134,3 +134,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0112](0112-the-workflow-finishes-what-a-long-run-could-not.md) | The workflow finishes what a run over the token's hour could not | Accepted | 2026-12-27 |
 | [D0113](0113-auto-merge-covers-every-eligible-agent-pr.md) | Auto-merge covers every eligible agent PR, domain included | Accepted | 2026-12-19 |
 | [D0114](0114-claude-security-may-be-run-and-called-but-not-copied.md) | `claude-security` may be run and called, but none of it is copied here; `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |
+| [D0115](0115-a-write-only-review-leaves-every-forge-write-to-pr-post.md) | A write-only review leaves every forge write to pr-post | Accepted | 2026-12-28 |

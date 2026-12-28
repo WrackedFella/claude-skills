@@ -9,7 +9,17 @@
 # posts. The review is never posted for a head that has moved since it was written.
 # A refused REQUEST_CHANGES or APPROVE (the forge refuses both on one's own PR) is
 # retried once as COMMENT with the body unchanged. When the body's Route line is
-# `human`, the PR is labelled `needs-human`. When it says `Verdict: approve`, the poster's
+# `human`, the PR is labelled `needs-human`.
+#
+# The writes a long review could no longer make with its own token travel in the file, and
+# neither key is sent to the forge with the review:
+#   followups  [{id, title, body, labels[], issue?}], filed before the review posts. At most 3,
+#              each labelled `follow-up` and never `agent-ready` or `agent-queued`. `issue`, or
+#              an open follow-up with the same title, gets the body as a comment instead (none
+#              when that issue's body already equals it, so a re-post files nothing twice). The
+#              result of each is appended to the review body.
+#   resolve    [review thread node id], resolved after the review posts.
+# Both are best effort: a failure is reported and never stops the review. When it says `Verdict: approve`, the poster's
 # earlier CHANGES_REQUESTED reviews on the PR are dismissed: their blockers are resolved,
 # and a stale request blocks the merge. Best effort; other authors' reviews are left alone.
 #
@@ -45,7 +55,49 @@ head=$(gh api "repos/$repo/pulls/$pr" --jq .head.sha) || die "cannot read PR $pr
 posted=$(mktemp)
 tmp=$(mktemp)
 err=$(mktemp)
-trap 'rm -f "$posted" "$tmp" "$err"' EXIT
+payload=$(mktemp)
+trap 'rm -f "$posted" "$tmp" "$err" "$payload"' EXIT
+jq 'del(.followups, .resolve)' "$file" >"$payload"
+
+# file_followup <json>: prints the review body's line for one follow-up.
+file_followup() {
+  local item=$1 id title body number same url
+  id=$(jq -r '.id // "F?"' <<<"$item")
+  title=$(jq -r '.title // ""' <<<"$item")
+  body=$(jq -r '.body // ""' <<<"$item")
+  number=$(jq -r '.issue // empty' <<<"$item")
+  if [[ -z $title || -z $body ]]; then echo "- $id not filed: no title or body"; return; fi
+  if [[ -z $number ]]; then
+    same=$(gh api "repos/$repo/issues?state=open&labels=follow-up&per_page=100" --paginate \
+      --jq '.[] | select(.pull_request | not) | {number, title, body}' |
+      jq -sc --arg t "$title" 'map(select(.title == $t)) | first // empty') ||
+      { echo "- $id not filed: open issues could not be read"; return; }
+    if [[ -n $same ]]; then
+      number=$(jq -r .number <<<"$same")
+      if [[ $(jq -r '.body // ""' <<<"$same") == "$body" ]]; then echo "- $id already filed: #$number"; return; fi
+    fi
+  fi
+  if [[ -n $number ]]; then
+    gh api "repos/$repo/issues/$number/comments" -f body="$body" >/dev/null ||
+      { echo "- $id not added to #$number: the comment failed"; return; }
+    echo "- $id added to #$number"
+  else
+    url=$(jq '{title, body, labels: ((.labels // []) - ["agent-ready", "agent-queued"] + ["follow-up"] | unique)}' <<<"$item" |
+      gh api "repos/$repo/issues" --input - --jq .number) ||
+      { echo "- $id not filed: the forge refused it"; return; }
+    echo "- $id filed: #$url"
+  fi
+}
+
+if [[ $(jq '.followups // [] | length' "$file") -gt 0 ]]; then
+  lines=""
+  while read -r item; do
+    lines+=$(file_followup "$item")$'\n'
+  done < <(jq -c '.followups[:3][]' "$file")
+  lines+=$(jq -r '.followups[3:][] | "- \(.id // "F?") not filed: over the limit of 3"' "$file")
+  jq --arg s "${lines%$'\n'}" '.body += "\n\n## Follow-up filing\n\n" + $s' "$payload" >"$tmp"
+  cp "$tmp" "$payload"
+fi
 
 # post <payload>: POST the review, retrying a forge 5xx with backoff; any other failure returns at once.
 post() {
@@ -69,14 +121,14 @@ keep_review() {
   fi
 }
 
-if ! post "$file"; then
-  event=$(jq -r .event "$file")
+if ! post "$payload"; then
+  event=$(jq -r .event "$payload")
   if [[ $event == COMMENT ]] || grep -Eq 'HTTP 5[0-9]{2}' "$err"; then
     keep_review
     die "the forge refused the review"
   fi
   echo "pr-post: $event refused; posting as COMMENT" >&2
-  jq '.event = "COMMENT"' "$file" >"$tmp"
+  jq '.event = "COMMENT"' "$payload" >"$tmp"
   post "$tmp" || { keep_review; die "the forge refused the review"; }
 fi
 
@@ -95,4 +147,9 @@ if [[ $(jq -r '.body | split("\n")[:4] | map(select(test("^Verdict: *approve")))
     done
   fi
 fi
+while read -r thread; do
+  # shellcheck disable=SC2016
+  gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' \
+    -f id="$thread" >/dev/null || echo "pr-post: could not resolve thread $thread" >&2
+done < <(jq -r '.resolve // [] | .[]' "$file")
 echo "pr-post: posted review of $reviewed on #$pr"
