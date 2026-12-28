@@ -1,6 +1,6 @@
 # D0084 Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role
 
-- **Status:** Proposed, 2026-12-04.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-12-04.
 - **Decision:** Every Anthropic component is placed by one rule: a devflow piece is replaced only by something that matches its gate (verdict, route, spec check, refuter, unattended loop) and passes the tier that piece belongs to. None does today. Verdicts:
 
   | Anthropic component | Verdict | Devflow piece | Reason |

@@ -54,16 +54,16 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0032](0032-pr-review-resumes-after-usage-limit.md) | A PR review the usage limit cut off is dispatched again after the reset | Accepted | 2026-11-26 |
 | [D0033](0033-run-records-stay-otel-is-a-pilot.md) | Run records stay the per-issue usage source; OpenTelemetry export is piloted for what they cannot see | Accepted | 2026-12-19 |
 | [D0034](0034-otel-pilot-privacy-and-backend.md) | The OpenTelemetry pilot exports metrics and API events only, to Grafana Cloud Free | Accepted | 2026-12-19 |
-| [D0035](0035-cost-work-targets-the-heaviest-steps.md) | Cost work targets the builder, orchestrator loop and intake first | Proposed | 2026-11-27 |
+| [D0035](0035-cost-work-targets-the-heaviest-steps.md) | Cost work targets the builder, orchestrator loop and intake first | Accepted | 2026-12-27 |
 | [D0036](0036-cut-early-tool-output-and-scope-agent-context.md) | Context cuts target early tool output, re-reads and critic context | Proposed | 2026-11-27 |
 | [D0037](0037-later-review-rounds-read-the-delta.md) | PR-review rounds 2+ read the delta | Rejected | 2026-11-30 |
-| [D0038](0038-cost-levers-held-back.md) | Cost levers held back until evidence supports them | Proposed | 2026-11-27 |
-| [D0039](0039-no-third-party-context-compressors.md) | No third-party output compressor, prompt proxy or compression MCP is adopted | Proposed | 2026-11-27 |
+| [D0038](0038-cost-levers-held-back.md) | Cost levers held back until evidence supports them | Accepted | 2026-12-27 |
+| [D0039](0039-no-third-party-context-compressors.md) | No third-party output compressor, prompt proxy or compression MCP is adopted | Accepted | 2026-12-27 |
 | [D0040](0040-measure-cache-misses-and-tool-bytes.md) | Measure cache misses and tool-result bytes per tool before any new cut | Accepted | 2026-11-27 |
 | [D0041](0041-trim-by-hook-not-by-prose.md) | Context trimming is a devflow hook on documented seams, scoped by D0040's data | Proposed | 2026-11-27 |
-| [D0042](0042-code-index-and-harness-tools-not-adopted.md) | Code-index MCPs and alternative harnesses are not adopted; GitNexus licence flagged | Proposed | 2026-11-27 |
+| [D0042](0042-code-index-and-harness-tools-not-adopted.md) | Code-index MCPs and alternative harnesses are not adopted; GitNexus licence flagged | Accepted | 2026-12-27 |
 | [D0043](0043-gitnexus-stays-as-a-quality-tool.md) | GitNexus stays as an impact-analysis tool, not a context-saving one | Superseded by D0060 | 2026-11-27 |
-| [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Proposed | 2026-11-27 |
+| [D0044](0044-settings-only-context-cuts-not-adopted.md) | `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence | Accepted | 2026-12-27 |
 | [D0045](0045-card-prs-keep-their-own-review.md) | Card PRs keep their own review; feature-branch batching is not adopted as the default | Accepted | 2026-11-27 |
 | [D0046](0046-test-batched-review-by-replay.md) | A feature-level review is tested by replaying merged features through the dry-run review | Accepted; one-feature result recorded | 2026-11-27 |
 | [D0047](0047-declared-deviations-route-to-a-person.md) | A blocker on a declared deviation routes to a person unless its reason is refuted by a run; the fix loop never applies the rest | Accepted | 2026-11-28 |
@@ -81,7 +81,7 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0059](0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) | A denied command returns its replacement, and each hook stop leaves evidence in the job log | Accepted | 2026-11-30 |
 | [D0060](0060-gitnexus-is-removed.md) | GitNexus is removed from devflow and moho; nothing replaces it | Accepted | 2026-11-30 |
 | [D0061](0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) | pr-review writes its review to a file first; the workflow can post it with a fresh token | Accepted | 2026-11-30 |
-| [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Proposed | 2026-11-30 |
+| [D0062](0062-security-is-its-own-finder-and-blocker-class.md) | Security is its own PR-review finder and blocker class (B7) | Accepted | 2026-12-27 |
 | [D0063](0063-agents-stop-only-processes-they-started.md) | Agents stop only processes they started, enforced by a hook | Accepted | 2026-11-30 |
 | [D0064](0064-path-settings-and-comment-references-are-checked.md) | Path settings and comment references are checked by scripts, not prose | Accepted | 2026-11-30 |
 | [D0065](0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) | A setup skill writes devflow's baseline into a repository, and the gate runs at Stop | Accepted | 2026-11-30 |
@@ -93,7 +93,7 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0071](0071-replays-are-graded-deterministically-first.md) | Replays are graded by deterministic checks first; the model review grades only what passes them | Accepted | 2026-11-30 |
 | [D0072](0072-replays-cannot-reach-the-merged-answer.md) | Replays cannot reach the merged answer, and a replay that did is flagged | Accepted | 2026-11-30 |
 | [D0073](0073-builder-cache-rewrites-are-timed-before-any-cost-change.md) | Builder cache rewrites are timed against tool gaps before any cost change is built | Proposed | 2026-12-01 |
-| [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Proposed | 2026-12-01 |
+| [D0074](0074-cards-are-not-split-or-run-in-narrower-sessions-for-cost.md) | Cards are not split, and steps are not moved into narrower sessions, to cut cost | Accepted | 2026-12-27 |
 | [D0075](0075-scoped-loop-and-ranged-reads-queued-after-the-freeze.md) | A scoped test loop and ranged reads in the builder are queued for a standard-tier run after the freeze | Proposed | 2026-12-01 |
 | [D0076](0076-a-red-or-unrun-gate-at-ship-is-a-pause.md) | A red or unrun gate at ship is a pause | Accepted | 2026-12-01 |
 | [D0077](0077-only-a-prompt-that-invokes-orchestrate-makes-a-run-an-orchestrate-run.md) | Only a prompt that invokes orchestrate makes a run an orchestrate run | Accepted | 2026-12-01 |
@@ -103,11 +103,11 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0081](0081-measured-eval-noise-floor.md) | Measured eval noise floor: a standard set detects only pass gaps of 3 of 10 and cost shifts beyond ±13% | Accepted | 2026-12-02 |
 | [D0082](0082-plugin-eval-is-tested-as-a-unit-tier-before-adoption.md) | `claude plugin eval` is a unit tier for skills the replays never load | Accepted | 2026-12-04 |
 | [D0083](0083-the-unit-eval-runs-on-covered-changes-and-every-release.md) | The unit eval runs on pull requests that touch what it covers, and on every release | Accepted | 2026-12-04 |
-| [D0084](0084-anthropic-builtins-are-called-or-mined-never-swapped-for-a-gated-role.md) | Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role | Proposed | 2026-12-04 |
+| [D0084](0084-anthropic-builtins-are-called-or-mined-never-swapped-for-a-gated-role.md) | Anthropic built-ins and marketplace plugins are called or mined, and none replaces a gated devflow role | Accepted | 2026-12-27 |
 | [D0085](0085-prompt-audit-and-skill-doctor-run-once-on-the-plugin.md) | `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step | Accepted | 2026-12-04 |
 | [D0086](0086-advisor-tool-is-tested-on-the-orchestrator-as-a-cost-and-quality-lever.md) | The advisor tool is tested on the orchestrator as a cost and quality lever | Accepted | 2026-12-04 |
 | [D0087](0087-review-toolkit-rubrics-are-mined-into-test-critic-first.md) | `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait | Accepted | 2026-12-04 |
-| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Proposed | 2026-12-04 |
+| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |
 | [D0089](0089-the-step-check-net-covers-every-headless-run-not-only-actions.md) | The `step-check` Stop hook enforces in every headless run, not only in Actions | Accepted | 2026-12-04 |
 | [D0090](0090-post-run-push-and-guard-coverage-from-field-runs.md) | The workflow pushes the work branch after the run, and bash-guard covers the denials field runs still made | Accepted | 2026-12-04 |
 | [D0091](0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) | A refactor item swaps the red-green steps for a behavior guard; only a person sets the kind | Accepted | 2026-12-04 |
