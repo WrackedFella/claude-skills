@@ -88,6 +88,7 @@ stay GitHub-only. A project that declares no board skips every board step. `Trac
 | Label | Meaning |
 |---|---|
 | `feature` | Parent issue; `refine` accepts only this |
+| `agent-paused` | A run is waiting for a person; a comment starting with `Resume` restarts it |
 | `agent-ready` | Starts an unattended run (routed by issue type); with `Card review: required`, or `domain` for a domain card, applied by the user to approve a card |
 | `Queue label` value | Approved and waiting for its blockers; the project's queue workflow replaces it with `agent-ready` when none is open. Only a project with a queue workflow sets it |
 | line label (for example `strategy`) | Copied from the feature onto its cards |
@@ -108,3 +109,16 @@ Cloud threads do not load plugins from a repository's `.claude/settings.json`. T
 plugin must be provided through the environment's own plugin settings or a linked
 checkout of this repository, kept current with `main`.
 Threads that only edit text skip the environment setup command.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Path settings checked by scripts | [D0064](../docs/decisions/0064-path-settings-and-comment-references-are-checked.md) |
+| Review points and promotion | [D0092](../docs/decisions/0092-card-review-domain-lets-glue-cards-skip-approval.md) |
+| Append-only and lock-only changes | [D0093](../docs/decisions/0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md) |
+| Sharded review and its limits | [D0094](../docs/decisions/0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md), [D0103](../docs/decisions/0103-a-large-diff-that-changes-a-shared-interface-or-format-needs-a-person.md) |
+| Advisory reviewers | [D0025](../docs/decisions/0025-advisory-reviewer-comments-go-to-the-refuter.md) |
+| Shared wiki pages | [D0055](../docs/decisions/0055-shared-wiki-pages-change-by-proposal.md) |

@@ -24,8 +24,7 @@ fan-out at the orchestrator. `test-critic` and `reviewer` carry `maxTurns: 40`,
 `defect-finder` 60, `design-critic` 50, `security-critic` 50, `acceptance-reviewer` 50
 and `refuter` 30.
 
-Agents find callers with Grep;
-no code-graph MCP is configured (D0060).
+Agents find callers with Grep; no code-graph MCP is configured.
 
 ## builder
 
@@ -35,6 +34,9 @@ no code-graph MCP is configured (D0060).
 - `tests` and `implement` follow the test-writer and implementer rules below.
 - `challenge`: pins each scenario or mutant in a test first, fixes the code only where
   the test fails; a test that passes at once stays and is reported as already covered.
+  A mutant's test is shown to fail on the mutant; "equivalent" needs a reason no input
+  differs.
+- `refactor` also builds a whole `kind=refactor` item.
 - After `tests`, adds tests but never edits, deletes or weakens one; only `test review`
   changes existing tests, as the triaged findings say. `scripts/test-guard` enforces it.
 - Doesn't commit; the orchestrator verifies and commits each step.
@@ -45,7 +47,7 @@ Used for a split item (parallel parts) and by other skills.
 
 
 - Never modifies non-test code. A test that cannot compile without a new type adds the
-  smallest `todo!()` stub and reports it.
+  smallest not-implemented stub (Rust `todo!()`, C# `NotImplementedException`) and reports it.
 - One test per test-map scenario, named exactly as the map names it, plus implied edge
   cases and invalid input.
 - Asserts observable behavior; a test that passes against a stub or a plausible wrong
@@ -138,12 +140,14 @@ expected fix; an ambiguity is a question with both readings and a proposed defau
 
 - **defect-finder.** Counts a defect only with a test or command it ran: wrong behavior
   (B1), an acceptance criterion with no test or one that passes on reverted code (B2), a
-  weakened gate (B3). Reruns the gate and mutation command when the toolchain is present.
+  weakened gate (B3). Reruns the gate and mutation command when the toolchain is present, except one that CI
+  already passed on the head (`CI covers`).
   Defects in unchanged code are follow-ups.
 - **design-critic.** Cites a written rule or a named item for every finding: C1 to C4
   from `engineering-standards` Changeability, broken written rules (B4), a Footprint or
   tech-spec item the diff does not deliver (B6), scope beyond the spec. On the light tier
-  it also checks B2 and B3.
+  it also checks B2 and B3. `Mode: intake` checks a work item before any code;
+  `Mode: integration` checks only what crosses the shards of a large diff.
 - **security-critic.** Cites a checklist row (access control, secrets, injection, request
   forgery, authentication, cryptography, memory safety, logging, CI and deployment
   surface, supply chain) or a written rule, and the path from an input or caller to the
@@ -152,7 +156,9 @@ expected fix; an ambiguity is a question with both readings and a proposed defau
   audit tool when one exists.
 - **refuter.** One finding per call, with a mandate to disprove it: reruns the test
   itself (B2 also on reverted code), checks the rule, the code path and the named item,
-  and may lower the severity, except that B2, B4 and B6 stay blockers. A B7 is retraced
+  and may lower the severity, except that B2, B4 and B6 stay blockers. Mode `fix` runs a
+  blocker's prescribed fix against the tests; a person's `Decision` comment reaches only
+  this agent. A B7 is retraced
   from input to sink and drops to a follow-up only when no present path reaches it. Mode `fixed`
   rechecks an earlier blocker at a new head. An advisory reviewer's comment arrives
   unclassified; the refuter settles its class or refutes it.
@@ -162,3 +168,17 @@ expected fix; an ambiguity is a question with both readings and a proposed defau
   standards files, and check the work item's instructions against them: a conflicting
   instruction makes the finding needs-decision, or is a question when the diff does not
   touch it.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| One builder, not a writer and implementer pair | [D0006](../docs/decisions/0006-builder-fold.md) |
+| `reviewer` stays the step 11 reviewer | [D0005](../docs/decisions/0005-step-11-reviewer.md) |
+| PR-review design critic on Opus | [D0007](../docs/decisions/0007-pr-review-critic-on-opus.md) |
+| Security is its own finder | [D0062](../docs/decisions/0062-security-is-its-own-finder-and-blocker-class.md) |
+| The verdict comes from a script | [D0020](../docs/decisions/0020-verdict-from-a-script.md) |
+| No code-graph MCP | [D0060](../docs/decisions/0060-gitnexus-is-removed.md) |
+| Agents carry no hooks; entry skills start only when named | [D0022](../docs/decisions/0022-entry-point-skills-not-model-invocable.md) |
