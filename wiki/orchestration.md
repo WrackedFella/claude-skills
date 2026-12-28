@@ -25,6 +25,10 @@ The skill is the procedure; this table indexes it.
 | 11 Independent review | Fresh-context review of the diff against the issue (at most 2 rounds) | [11. Independent review](../plugins/devflow/skills/orchestrate/SKILL.md#11-independent-review-at-most-2-rounds) |
 | 12 Ship | PR into the base branch, Status `In review` | [12. Ship](../plugins/devflow/skills/orchestrate/SKILL.md#12-ship) |
 
+An item a person marked `kind=refactor` swaps steps 2 to 4 for a behavior guard: a green
+baseline, a `Mode: refactor` build and `test-guard --base --moves`
+([Refactor items](../plugins/devflow/skills/orchestrate/SKILL.md#refactor-items)).
+
 ## 2 Delegation
 
 | Work | Delegate | Model |
@@ -83,6 +87,10 @@ refactorings made, docs report, acceptance tests with the last acceptance run an
 results and the Acceptance review section (when they apply), reviewer findings and resolutions, and manual
 verification still required.
 
+A surviving mutant is equivalent only once the input that would kill it has been looked
+for. One that can't be tested or rewritten away is reported in the PR with its reason and
+the exclusion line a person may add.
+
 ## 5 Failure and stop conditions
 
 A **pause** comments the questions on the issue (with proposed defaults), labels it
@@ -96,12 +104,32 @@ pushed branch. See [Unattended runs](runtimes.md#unattended-runs).
 | Board queue empty (`board next` exit 3) | Report; stop |
 | Ambiguous or untestable criteria | Pause |
 | Fix would change scope or a public contract | Pause (interactive: ask the user) |
+| Both intake runs confirm the same conflict with a written rule | Pause, one question per conflict |
+| An open PR already closes the item | Comment with its link; stop |
+| Several earlier branches for the item | Pause, asking which to use |
+| A name in `Standards` maps to no devflow skill | Pause |
+| A command is denied twice in one step | Finish with another tool, or pause naming the command |
+| Gate red or unable to run at ship | Pause with its output |
 | `Domain-test review: required` | Pause at the checkpoint after the failing tests |
 | `e2e-guard` fails | Restore the acceptance tests and re-brief the agent |
 | `test-guard` fails | Restore the removed or rewritten test code and re-brief the agent |
-| Item header has `kind=refactor` (set by a person at card review) | Steps 2 to 4 become a baseline, a `Mode: refactor` build and `test-guard --base --moves`; the rest runs as written ([Refactor items](../plugins/devflow/skills/orchestrate/SKILL.md#refactor-items)) |
-| `step-check` blocks the stop (headless) | Run the named steps (`ship` means a PR is open), then finish; report any the skill exempts. A run that cannot ship pauses |
-| Second stop with no PR and no pause (headless) | `step-check` pauses it: a `Paused:` comment (missing steps, denied commands) and `agent-paused`; `Resume` continues from the pushed branch |
+| `step-check` blocks the stop (headless, up to 3 times) | Run the named steps (`ship` means a PR is open), then finish; report any the skill exempts. A run that cannot ship pauses |
+| A stop after the last block, with no PR and no pause (headless) | `step-check` pauses it: a `Paused:` comment (missing steps, denied commands) and `agent-paused`; `Resume` continues from the pushed branch. No pause when the work already landed or an open PR closes the item |
 | Acceptance review: a judgment fail stands after round 2 | Pause, with its screenshots |
 | Headless run (`GITHUB_ACTIONS=true`) | No board call, nothing reported; Board sync moves Status |
 | Board unreachable (`board` exit 5) | Skip all board steps; PR body lists only a Status change no event covers |
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Which agent does each step, and on which model | [D0003](../docs/decisions/0003-orchestrator-on-sonnet.md), [D0005](../docs/decisions/0005-step-11-reviewer.md), [D0006](../docs/decisions/0006-builder-fold.md) |
+| Intake checks the card against written rules | [D0004](../docs/decisions/0004-intake-conformance-check.md) |
+| Step hook and its block cap | [D0002](../docs/decisions/0002-step-compliance-is-a-hook.md), [D0089](../docs/decisions/0089-the-step-check-net-covers-every-headless-run-not-only-actions.md), [D0097](../docs/decisions/0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md), [D0102](../docs/decisions/0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) |
+| Guards, and the fix loop under them | [D0019](../docs/decisions/0019-fix-loop-under-test-guard.md) |
+| Refactor items | [D0091](../docs/decisions/0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) |
+| Equivalent mutants | [D0101](../docs/decisions/0101-a-mutant-is-equivalent-only-after-the-input-that-would-kill-it-is-sought.md) |
+| Ending with a PR or a pause | [D0051](../docs/decisions/0051-a-run-ends-with-a-pr-or-a-pause.md), [D0056](../docs/decisions/0056-headless-runs-pause-instead-of-ending-silently.md), [D0076](../docs/decisions/0076-a-red-or-unrun-gate-at-ship-is-a-pause.md) |
+| Pages explain and link; skills hold the procedure | [D0021](../docs/decisions/0021-wiki-does-not-restate-skills.md) |

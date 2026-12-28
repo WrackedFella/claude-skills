@@ -4,6 +4,9 @@ How the **devflow** plugin (`plugins/devflow/`) works. Audience: developers who 
 agentic workflows and want the mechanics, contracts and reasons. Installation and
 release steps are in the [root README](../README.md).
 
+These pages say what devflow does. Why it does it, with the evidence and what would
+reopen the question, is in the [decision log](../docs/decisions/README.md).
+
 | Page | Type | Covers |
 |---|---|---|
 | [Getting started](getting-started.md) | How-to | Install, project contract, gates, board, Actions, cloud environment, first commands |
@@ -12,7 +15,7 @@ release steps are in the [root README](../README.md).
 | [Orchestration](orchestration.md) | Explanation | The `orchestrate` pipeline step by step, delegation, headless behavior |
 | [Coordination](coordination.md) | Explanation | Lanes, one thread per card, shared-file ownership |
 | [Runtimes](runtimes.md) | Explanation | Local, cloud thread, Actions; plugin delivery; unattended triggers |
-| [Agents](agents.md) | Reference | The four worker agents: contract, model, tools |
+| [Agents](agents.md) | Reference | The worker and review agents: contract, model, tools |
 | [Skills](skills.md) | Reference | Every skill: kind, trigger, arguments, output |
 | [Project contract](project-contract.md) | Reference | What a consuming project's `CLAUDE.md` must state |
 | [Board](board.md) | Reference | Project board fields and the `board` script |

@@ -15,7 +15,8 @@ It follows the planning standards the consuming project names in its `CLAUDE.md`
 
 ## 2 Business Analyst (`/devflow:business-analyst`)
 
-Owns what and why; never names packages, modules, types, algorithms or paths.
+Owns what and why; never names packages, modules, types, algorithms or paths. Given an
+existing issue number, it writes the criteria into that issue.
 
 1. **Understand the end state.** Reads vision, design and roadmap; states the long-term
    goal and where the feature fits. Walks concrete use cases and asks direction-setting
@@ -62,6 +63,7 @@ Drafts left by a thread without board access are filed later with `/devflow:publ
   | Test map | Each scenario → (example name: `module::tests::scenario_expected_result`), plus implied edge cases |
   | Gate class | `domain` (rules in the project's domain-logic paths; test review applies) or `glue` |
   | Test plan | Only when the project sets an `Acceptance command` (see [3.2](#32-test-plans)) |
+  | One-way doors | What is costly to reverse (persisted format, public API across packages, event shape, new dependency), or "none". A missing one is a review blocker |
   | Risks | Blast radius, performance, migration or save-format concerns |
 
 - **Verification before approval.** Load-bearing claims (trait bounds, API existence,
@@ -78,6 +80,7 @@ Drafts left by a thread without board access are filed later with `/devflow:publ
    links it as a sub-issue of the feature and, with a board, sets `Status=Ready`,
    `Gate class` and `Agent-eligible`. Without a board, the card's status line and labels
    are the record.
+3. Link each card it depends on as a blocker, then apply [promotion](#6-promotion).
 4. Report the issue number and branch. Next step: `/devflow:orchestrate`.
 
 ### 3.2 Test plans
@@ -157,3 +160,14 @@ A card that fails stays unlabeled and the report names the failed check. Under `
 `agent-ready` is the single label that starts unattended work; a runner routes a
 `feature` issue to `refine` and anything else to `orchestrate`. The runner is the
 consumer's (for example a GitHub Actions workflow); devflow defines only the skills.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| `Card review: domain` lets glue cards skip approval | [D0092](../docs/decisions/0092-card-review-domain-lets-glue-cards-skip-approval.md) |
+| Card PRs keep their own review | [D0045](../docs/decisions/0045-card-prs-keep-their-own-review.md) |
+| Only a person sets `kind=refactor` | [D0091](../docs/decisions/0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) |
+| Queued cards over issue dependencies | [D0027](../docs/decisions/0027-chains-are-queued-dependencies.md), [D0030](../docs/decisions/0030-chain-stops-at-human-driven-cards.md) |

@@ -50,6 +50,7 @@ A runner (for example `claude-code-action`) reacts to a label and invokes a skil
   needs `playwright-cli` on the runner and in its allow-list.
 - Headless runs match Bash commands against the allow-list by prefix, so `orchestrate` and `respond` issue one command per call; a compound is denied unless every part is allowed, and each denial costs a turn.
 - Plugin hooks load wherever the plugin does, including a user-scope install in a cloud thread. The `SessionStart` hook (`version-check`) skips GitHub Actions, which installs the default branch per run. The `Stop` hook ([`step-check`](../plugins/devflow/scripts/step-check)) enforces only in a headless run (`GITHUB_ACTIONS=true`, `TF_BUILD=True`, `claude -p`, or `DEVFLOW_HEADLESS=true` for another unattended runner); it needs `jq` on the runner. Run it on an execution log (`step-check <log>`) to score a finished run. A second `Stop` hook ([`gate-hook`](../plugins/devflow/scripts/gate-hook)) runs in every runtime but only when the project sets `Stop gate: on`: it runs the `Gate command` when source changed and blocks the stop once on red. A `PreToolUse` hook on Bash ([`bash-guard`](../plugins/devflow/scripts/bash-guard)) turns a denied heredoc, interpreter, recursive `rm`, `cp`/`mv`, output redirection, environment probe or out-of-tree search into a denial that names the replacement. A `PreToolUse` hook on Bash and PowerShell ([`process-guard`](../plugins/devflow/scripts/process-guard)), active in every runtime, denies stopping a process by name, by a typed PID or by PIDs from a process listing; a kill by a PID the command kept in a variable passes ([D0063](../docs/decisions/0063-agents-stop-only-processes-they-started.md)). The hooks append their decisions to the file named by `DEVFLOW_HOOK_LOG`; the workflow prints it to the job log, since the job summary overflows at 1 MiB.
+- The `step-check` hook blocks a stop up to `DEVFLOW_STOP_BLOCKS` times (default 3). It pushes the work branch at every stop; `DEVFLOW_RESCUE_TOKEN` names a token that outlives the run, used when the push or pause fails with the first one.
 - Headless runs force foreground subagents. Parallel implementer calls issued in one message run concurrently where the host allows and serially otherwise; correctness does not depend on concurrency, only wall-clock does.
 - Only the default app token is available; no board access.
 - One run per issue at a time; refine needs a shorter budget than orchestrate.
@@ -69,6 +70,18 @@ A runner (for example `claude-code-action`) reacts to a label and invokes a skil
 
 With no board access from agents, a workflow (for example Moho's Board sync action) reacts to events and moves Status forward
 only: label on a work item or draft PR → In progress; PR ready for review → In review;
-merged PR or closed issue → Done. Humans set Ready and Agent-eligible.
+merged PR or closed issue → Done. Humans set Ready and Agent-eligible, unless the project's automation applies them from the [board header](board.md#board-header).
 
 Runtimes that use `Tracker: azure-devops` need the `az` CLI with the `azure-devops` extension and credentials for the organization; the GitHub Actions rows apply only to GitHub projects. Commands are in [operations](../plugins/devflow/operations.md) and are Unverified.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Plugin delivery to cloud environments | [D0023](../docs/decisions/0023-stale-plugin-check.md), [D0024](../docs/decisions/0024-cloud-refresh-needs-one-tap.md) |
+| A paused run restarts only on `Resume` | [D0026](../docs/decisions/0026-resume-needs-a-resume-comment.md) |
+| Headless hook coverage, pushes and denials | [D0089](../docs/decisions/0089-the-step-check-net-covers-every-headless-run-not-only-actions.md), [D0090](../docs/decisions/0090-post-run-push-and-guard-coverage-from-field-runs.md), [D0098](../docs/decisions/0098-a-failed-stop-push-retries-with-a-job-lifetime-token-and-the-pause-names-what-the-remote-holds.md), [D0059](../docs/decisions/0059-denied-commands-get-a-corrective-denial-and-the-hooks-leave-evidence.md) |
+| Processes are stopped only by their starter | [D0063](../docs/decisions/0063-agents-stop-only-processes-they-started.md) |
+| Resume after a usage limit | [D0032](../docs/decisions/0032-pr-review-resumes-after-usage-limit.md) |
