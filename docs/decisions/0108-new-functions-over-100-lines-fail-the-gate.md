@@ -1,9 +1,9 @@
 # D0108 New functions over 100 lines fail the gate; complexity scores do not gate
 
-- **Status:** Accepted, 2026-12-27 (moho #1673, #1682).
+- **Status:** Accepted, 2026-12-27 (moho #1673, #1682, #1688).
 - **Decision:**
   - Clippy's `too_many_lines` (limit 100) fails `just check`. Functions already over it carry `#[expect(clippy::too_many_lines, reason = "existing debt")]`, which warns once the function is short enough, so an exemption cannot go stale.
-  - A new exemption is also to fail `just check`, by comparing the count with the base branch's (moho #1688, not merged when recorded). Until then only instructions and review stop one.
+  - A further check in `just check` fails when exemptions outnumber the base branch's, or the limit is bypassed (moho #1688).
   - The Metrics workflow is removed.
   - Cyclomatic limits and Clippy's `cognitive_complexity` are not used as gates.
 - **Why:**
