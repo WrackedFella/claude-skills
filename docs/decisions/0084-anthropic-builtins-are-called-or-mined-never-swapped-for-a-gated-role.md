@@ -8,7 +8,7 @@
   | `/code-review` (and `/review`, `ultra`) | Call as a finder only, after grader calibration | `pr-review` defect-finder | No verdict, route or spec check (S85); the swap is a replay test (not run). Decided in the 2026-12-04 thread; ultra bills usage credits and needs claude.ai login (S86) |
   | `/simplify` | Keep calling | orchestrate refactor step | Already used in Actions |
   | `/security-review`, `security-guidance` | Skip | `security-critic` (D0062) | Diff-only, no checklist-row or exploit-path rule (S82, S91) |
-  | `claude-security` plugin | Never reference | `security-critic` | License is "All rights reserved" (S91); local session tool |
+  | `claude-security` plugin | May be run or called, never copied; inclusion open (D0114) | `security-critic` | Proprietary licence that allows use and forbids redistribution (S91) |
   | `/ship`, `/steward`, `/autofix-pr` | Skip | `ship`, `respond`, `ci-fix`, `conflicts` | In-session watch in a local CLI, "your own" PRs, no Actions form (S83) |
   | Claude Ship: Code Review, PR Steward, Approvals | Skip; watch Approvals | `pr-review` sign-off, D0016, D0017 | Team and Enterprise plans only; a second approval policy beside ours (S84) |
   | `/goal` | Skip | Stop-hook `step-check` (D0002) | A model judges completion; D0002 needs a deterministic check (S88) |

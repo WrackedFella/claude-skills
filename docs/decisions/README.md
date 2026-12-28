@@ -107,7 +107,7 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0085](0085-prompt-audit-and-skill-doctor-run-once-on-the-plugin.md) | `/doctor prompt-audit` and `/skill-doctor` run once on the plugin before they become a release step | Accepted | 2026-12-04 |
 | [D0086](0086-advisor-tool-is-tested-on-the-orchestrator-as-a-cost-and-quality-lever.md) | The advisor tool is tested on the orchestrator as a cost and quality lever | Accepted | 2026-12-04 |
 | [D0087](0087-review-toolkit-rubrics-are-mined-into-test-critic-first.md) | `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait | Accepted | 2026-12-04 |
-| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |
+| [D0088](0088-claude-security-is-not-referenced-and-security-guidance-stays-local.md) | `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice | Superseded by D0114 | 2026-12-27 |
 | [D0089](0089-the-step-check-net-covers-every-headless-run-not-only-actions.md) | The `step-check` Stop hook enforces in every headless run, not only in Actions | Accepted | 2026-12-04 |
 | [D0090](0090-post-run-push-and-guard-coverage-from-field-runs.md) | The workflow pushes the work branch after the run, and bash-guard covers the denials field runs still made | Accepted | 2026-12-04 |
 | [D0091](0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) | A refactor item swaps the red-green steps for a behavior guard; only a person sets the kind | Accepted | 2026-12-04 |
@@ -133,3 +133,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0111](0111-merging-into-dev-needs-a-review-verdict-on-the-head.md) | Merging into `dev` needs a review verdict on the current head, and the review starts when CI completes | Accepted | 2026-12-19 |
 | [D0112](0112-the-workflow-finishes-what-a-long-run-could-not.md) | The workflow finishes what a run over the token's hour could not | Accepted | 2026-12-27 |
 | [D0113](0113-auto-merge-covers-every-eligible-agent-pr.md) | Auto-merge covers every eligible agent PR, domain included | Accepted | 2026-12-19 |
+| [D0114](0114-claude-security-may-be-run-and-called-but-not-copied.md) | `claude-security` may be run and called, but none of it is copied here; `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |

@@ -1,6 +1,6 @@
 # D0088 `claude-security` is not referenced from devflow, and `security-guidance` stays a local-session choice
 
-- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-12-04.
+- **Status:** Superseded by [D0114](0114-claude-security-may-be-run-and-called-but-not-copied.md), 2026-12-27. Accepted 2026-12-27, proposed 2026-12-04.
 - **Decision:**
   - **`claude-security`** is never bundled, quoted, called or recommended in this repository's skills, agents or docs. Its LICENSE reads "All rights reserved" (S91), so text cannot enter an MIT repository, and it runs under a session's own permissions with `.claude/` hooks active (S91).
   - **`security-guidance`** (Apache-2.0; pattern warnings, diff review at Stop, commit reviewer) is not added to devflow's hooks. A person may install it for local sessions. In Actions it would add an Opus call per Stop and per commit on top of `security-critic`, with its findings outside the refuter.
