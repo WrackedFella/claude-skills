@@ -163,11 +163,22 @@ Claude Code Projects threads do not load plugins from `.claude/settings.json`
 ([Runtimes](runtimes.md#cloud-threads)).
 
 1. In the environment's setup script, install devflow at user scope and refresh it from
-   the default branch:
+   the default branch. The block below is Moho's whole script and the source to restore
+   from. A change to the live script is made here in the same step; only the
+   `devflow-stamp:` value differs.
 
    ```bash
-   # Runs only when the environment snapshot is built. Bump the stamp to rebuild it.
-   # devflow-stamp: <sha of main>
+   #!/usr/bin/env bash
+   # Environment setup script. Only what must exist before the session loads: the devflow
+   # plugin, tracking main. Toolchain and gate tools are installed on demand by
+   # `scripts/cloud-tools.sh` in the moho repo.
+   #
+   # This runs only when the environment snapshot is built, not at each session start.
+   # Any change to this script rebuilds the snapshot, so bump the stamp below to the
+   # current main SHA when devflow warns that a session loaded a stale version.
+   # devflow-stamp: <short sha of claude-skills main>
+   set -euo pipefail
+
    if ! claude plugin list 2>/dev/null | grep -q 'devflow@claude-skills'; then
      claude plugin marketplace add WrackedFella/claude-skills --scope user
      claude plugin install devflow@claude-skills --scope user
