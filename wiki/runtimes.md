@@ -60,6 +60,7 @@ A runner (for example `claude-code-action`) reacts to a label and invokes a skil
   makes the runner start the same skill again; other comments do not. Intake removes the label, reads the answers (every comment since the pause, the Resume comment included) and continues from the pushed
   branch or published cards. PR-side runs (`respond`, `pr-review`) reply on the PR, and an `@claude`
   comment resumes them. The runner must start on issue comments whose body starts with `Resume` for this to work.
+- **Notifying the person.** A label or a bot comment that mentions no one may notify no one. Moho runs `ask-owner.yml` after its question-raising workflows, which mentions the repository owner when an item starts waiting for them ([D0117](../docs/decisions/0117-a-workflow-mentions-the-owner-when-an-item-waits.md)).
 - **Long reviews.** App installation tokens last an hour. Run `pr-review` with `--out <file> --write-only`, then post with `scripts/pr-post <pr> <file>` in a step whose token was created just before it; `pr-post` skips a head that moved, labels `needs-human` for `Route: human`, files the review's follow-ups and resolves its fixed threads ([D0115](../docs/decisions/0115-a-write-only-review-leaves-every-forge-write-to-pr-post.md)).
 - Workflow file edits need a human merge.
 - Under `Card review: required`, a human applies `agent-ready` to each card; under
