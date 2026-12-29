@@ -16,7 +16,7 @@
   gate would pause every one of them.
 - **Evidence:** 8 moho FPS specs checked before build held 4 caller or pinned-test
   problems and 4 ADR problems; #1156 broke ADR-0046 rule 1 past intake and two review
-  rounds (S109). With `Applies to:` lines on 48 moho ADRs, the check asks for ADR-0046 on
+  rounds (S111). With `Applies to:` lines on 48 moho ADRs, the check asks for ADR-0046 on
   #1156 and #1362, and lists 7 to 50 rule lines on 30 cards (13 of them over 20).
 - **Not shown:** that answers come out right. Writing a line against a rule's own words
   makes a miss harder; that is judgment until an eval or live runs test it.
