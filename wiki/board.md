@@ -47,6 +47,9 @@ card link <issue-number> <blocker-number>
 card publish <feature-issue-number> <title> <body-file> [--label <name>]... [--board <owner> <number> <Field>=<Option>...]
 ```
 
+`publish` first runs [`spec-check`](planning.md#31-spec-check) on the body and files
+nothing when it fails.
+
 `link` marks an issue as blocked by another, which `board next` and a queue workflow
 honor. `publish` creates the issue, links it as a sub-issue of the feature, optionally sets board fields,
 and prints `#<n> <url>`. Exit `5` means the board part was unreachable: the issue is

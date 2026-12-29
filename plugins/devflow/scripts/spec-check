@@ -1,0 +1,265 @@
+#!/usr/bin/env bash
+# spec-check: fails a tech spec that leaves a caller or an ADR rule unaccounted for. No
+# model call: it makes sure each question is answered, not that the answer is true.
+#
+#   spec-check <body-file>              check a card body (run from the repository)
+#   spec-check --rules <body-file>      print the ADR rules that apply to the card
+#   spec-check --rules --issue <n>      the same, for a filed work item
+#
+# The body needs a `Footprint` section naming paths in backticks, and two more sections.
+#
+# `### Changes`: one bullet per existing function, variant, field or type the card touches,
+# or `- none`:
+#     - `Item::Other` reshaped
+#     - `frame_pose`, `head_spot` removed
+#     - `Rig::new` changed: clamps the angle
+#       - unaffected: `src/debug.rs` only reads the result
+#     - `Rig.backpack` kept
+# The status is reshaped, removed, changed or kept. Every tracked file (Markdown and lock
+# files aside, comment lines ignored) that names a symbol not `kept` must be in the
+# Footprint, or in an `unaffected:` sub-bullet with a reason. `Type::member` finds
+# `Type::member` and, for a lower-case member, `.member(` calls; `Type.field` finds
+# `.field` and `field:`; any other name is matched as a word.
+#
+# `### ADRs`: one `- NNNN.k: <how the design meets rule k>` bullet per Decision rule of
+# each ADR that applies, or `- none` when none does. An ADR applies when the body cites it,
+# or when a glob on its `Applies to:` header line overlaps the Footprint. Rules are the
+# top-level list items under `## Decision`; an ADR with no list is one rule. The ADR
+# directory is the backticked path on the `ADRs:` line of CLAUDE.md (unset: none apply).
+# Superseded ADRs never apply.
+#
+# Exit codes: 0 pass (or rules printed), 1 a finding, 2 usage error.
+set -euo pipefail
+
+usage() { echo "spec-check: $*" >&2; exit 2; }
+
+mode=check issue="" body=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --rules) mode=rules; shift ;;
+    --issue) [[ $# -ge 2 && $2 =~ ^[0-9]+$ ]] || usage "--issue needs a number"; issue=$2; shift 2 ;;
+    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -*) usage "unknown option $1" ;;
+    *) [[ -z $body ]] || usage "one body file only"; body=$1; shift ;;
+  esac
+done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [[ -n $issue ]]; then
+  [[ -z $body ]] || usage "give a body file or --issue, not both"
+  repo=${GH_REPO:-}
+  if [[ -z $repo ]]; then
+    url=$(git remote get-url origin) || usage "no origin remote; set GH_REPO=<owner>/<name>"
+    url=${url%.git}
+    [[ $url =~ ([^/:]+/[^/:]+)$ ]] || usage "cannot read owner/name from '$url'; set GH_REPO"
+    repo=${BASH_REMATCH[1]}
+  fi
+  gh api "repos/$repo/issues/$issue" --jq .body >"$tmp/body" || usage "cannot read issue #$issue"
+else
+  [[ -n $body && -r $body ]] || usage "cannot read body file '$body'"
+  cp "$body" "$tmp/body"
+fi
+tr -d '\r' <"$tmp/body" >"$tmp/clean"
+root=$(git rev-parse --show-toplevel 2>/dev/null) || usage "not in a git repository"
+cd "$root"
+
+findings=0
+finding() { echo "spec-check: $*"; findings=$((findings + 1)); }
+
+# The lines of the section a heading or a bold label opens, fenced blocks left out. Exit 1
+# when the body has no such section.
+section() {
+  awk -v name="$1" '
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^#+[[:space:]]/ || /^\*\*[^*]+:\*\*/ || /^\*\*[^*]+\*\*:/ {
+      h = $0; sub(/^(#+[[:space:]]+|\*\*)/, "", h)
+      on = (index(h, name) == 1 && substr(h, length(name) + 1) !~ /^[[:alnum:]_]/)
+      if (on) found = 1
+      next
+    }
+    on { print }
+    END { exit !found }' "$tmp/clean"
+}
+# shellcheck disable=SC2016 # the backticks are literal Markdown
+ticked() { grep -oE '`[^`]+`' <<<"$1" | tr -d '`' || true; }
+
+footprint=()
+if text=$(section Footprint); then
+  while IFS= read -r p; do
+    [[ -n $p ]] && footprint+=("${p#./}")
+  done < <(ticked "$text")
+fi
+
+# Sets $re to a glob as an anchored regex, which also matches everything under what it
+# names. No subshell: this runs for every Footprint path against every ADR glob.
+glob_re() {
+  local g=${1%/}
+  g=${g//./\\.}; g=${g//+/\\+}; g=${g//\(/\\(}; g=${g//\)/\\)}
+  g=${g//\*\*\//$'\x01'}; g=${g//\*\*/$'\x02'}; g=${g//\*/[^/]*}; g=${g//\?/[^/]}
+  g=${g//$'\x01'/(.*\/)?}; g=${g//$'\x02'/.*}
+  re="^$g(/.*)?\$"
+}
+# Whether a path is one the Footprint lists, or lies under a directory or glob it lists.
+in_footprint() {
+  local p re
+  for p in "${footprint[@]}"; do
+    glob_re "$p"
+    [[ $1 =~ $re ]] && return 0
+  done
+  return 1
+}
+
+# --- ADR rules -------------------------------------------------------------------------
+
+adr_dir=""
+if [[ -r CLAUDE.md ]]; then
+  # shellcheck disable=SC2016
+  adr_dir=$(grep -m1 -E 'ADRs:' CLAUDE.md | grep -oE '`[^`]+`' | head -n1 | tr -d '`' || true)
+  adr_dir=${adr_dir%/}
+fi
+
+# One line per Decision rule.
+rules_of() {
+  awk '
+    /^## / { if (on) exit; on = ($0 ~ /^## Decision/); next }
+    !on { next }
+    /^([0-9]+\.|-|\*)[[:space:]]+/ { if (r != "") rule[++n] = r; r = $0; sub(/^([0-9]+\.|-|\*)[[:space:]]+/, "", r); next }
+    /^[[:space:]]*$/ { next }
+    { sub(/^[[:space:]]+/, ""); if (r != "") r = r " " $0; else prose = prose (prose == "" ? "" : " ") $0 }
+    END {
+      if (r != "") rule[++n] = r
+      if (!n && prose != "") rule[++n] = prose
+      for (i = 1; i <= n; i++) print rule[i]
+    }' "$1"
+}
+
+# Whether the body cites the ADR, or its `Applies to:` globs overlap the Footprint.
+applies() {
+  local file=$1 id=$2 line g p re
+  grep -qE "(ADR[- ]?|adr/)$id([^0-9]|\$)" "$tmp/clean" && return 0
+  line=$(sed -n '/^## /q; s/^\**Applies to:\**[[:space:]]*//p' "$file" | head -n1)
+  [[ -n $line ]] || { echo "spec-check: warning: $file has no 'Applies to:' line" >&2; return 1; }
+  while IFS= read -r g; do
+    [[ -n $g && $g != none ]] || continue
+    glob_re "$g"
+    for p in "${footprint[@]}"; do
+      [[ $p =~ $re || $g == "${p%/}"/* ]] && return 0
+    done
+  done < <(tr -d '`' <<<"$line" | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+  return 1
+}
+
+matched=()
+if [[ -n $adr_dir && -d $adr_dir ]]; then
+  for f in "$adr_dir"/[0-9]*.md; do
+    [[ -e $f ]] || continue
+    id=${f##*/}; id=${id%%[!0-9]*}
+    sed '/^## /q' "$f" | grep -qE '^\**Status:\**[[:space:]]*Superseded' && continue
+    applies "$f" "$id" && matched+=("$id $f")
+  done
+fi
+
+if [[ $mode == rules ]]; then
+  if [[ ${#matched[@]} -eq 0 ]]; then echo "ADR rules: none"; exit 0; fi
+  echo "ADR rules that apply:"
+  for m in "${matched[@]}"; do
+    n=0
+    while IFS= read -r rule; do
+      n=$((n + 1))
+      echo "- ${m%% *}.$n (${m#* }): $rule"
+    done < <(rules_of "${m#* }")
+  done
+  exit 0
+fi
+
+[[ ${#footprint[@]} -gt 0 ]] || finding "no Footprint section naming paths in backticks"
+
+if answers=$(section ADRs); then
+  for m in "${matched[@]+"${matched[@]}"}"; do
+    n=0
+    while IFS= read -r rule; do
+      n=$((n + 1))
+      grep -qE "^[[:space:]]*[-*][[:space:]]+\`?${m%% *}\.$n\`?:[[:space:]]*[^[:space:]]" <<<"$answers" \
+        || finding "ADRs: no line for ${m%% *}.$n (${m#* }): ${rule:0:160}"
+    done < <(rules_of "${m#* }")
+  done
+else
+  finding "no '### ADRs' section (${#matched[@]} ADRs apply; see --rules)"
+fi
+
+# --- Callers ---------------------------------------------------------------------------
+
+# The files whose code, comment lines aside, names a symbol.
+files_naming() {
+  local sym=$1 pat b='(^|[^[:alnum:]_])' e='([^[:alnum:]_]|$)' type member
+  sym=$(sed -E 's/<[^>]*>//g; s/\(.*\)$//; s/!$//' <<<"$sym")
+  sym=${sym%::}
+  if [[ $sym =~ (^|::)([A-Z][[:alnum:]_]*)::([[:alnum:]_]+)$ ]]; then
+    type=${BASH_REMATCH[2]} member=${BASH_REMATCH[3]}
+    pat="$b$type::$member$e"
+    [[ $member =~ ^[a-z_] && $member != new ]] && pat+="|\.${member}[[:space:]]*(::|\()"
+  elif [[ $sym =~ ^[A-Z][[:alnum:]_]*\.([[:alnum:]_]+)$ ]]; then
+    member=${BASH_REMATCH[1]}
+    pat="\.${member}$e|$b${member}[[:space:]]*:([^:]|\$)"
+  else
+    member=${sym##*::}
+    [[ $member =~ ^[[:alnum:]_]+$ ]] || return 0
+    pat="$b$member$e"
+  fi
+  { git grep -I -n -E -e "$pat" -- . ':(exclude)*.md' ':(exclude)*.lock' || true; } \
+    | { grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true; } | cut -d: -f1 | sort -u
+}
+
+# `<status> <symbols> | <unaffected paths>` per Changes bullet.
+check_change() {
+  local status=$1 symbols=$2 unaffected=$3 sym f hits missing
+  for sym in $symbols; do
+    hits=$(files_naming "$sym")
+    if [[ -z $hits ]]; then
+      finding "Changes: \`$sym\` matches no code; name an existing symbol"
+      continue
+    fi
+    [[ $status == kept ]] && continue
+    missing=""
+    while IFS= read -r f; do
+      in_footprint "$f" && continue
+      grep -qxF -- "$f" <<<"$unaffected" && continue
+      missing+=" $f"
+    done <<<"$hits"
+    [[ -z $missing ]] || finding "Changes: \`$sym\` ($status) is named outside the Footprint; add each file to it, or to an 'unaffected:' sub-bullet with why:$missing"
+  done
+}
+
+if changes=$(section Changes); then
+  status="" symbols="" unaffected="" bullets=0
+  # shellcheck disable=SC2016 # the backticks are literal Markdown
+  bullet='^[-*][[:space:]]+((`[^`[:space:]]+`[[:space:],]*(and[[:space:]]+)?)+)(reshaped|removed|changed|kept)([^[:alnum:]_]|$)'
+  # shellcheck disable=SC2016
+  sub='^[[:space:]]+[-*][[:space:]]+unaffected:[[:space:]]*((`[^`]+`[[:space:],]*)+)(.*)$'
+  while IFS= read -r line; do
+    if [[ $line =~ $bullet ]]; then
+      [[ -z $status ]] || check_change "$status" "$symbols" "$unaffected"
+      status=${BASH_REMATCH[4]} symbols=$(ticked "${BASH_REMATCH[1]}" | tr '\n' ' ') unaffected=""
+      bullets=$((bullets + 1))
+    elif [[ $line =~ $sub && -n $status ]]; then
+      paths=${BASH_REMATCH[1]} why=${BASH_REMATCH[3]}
+      if [[ $why =~ [[:alnum:]] ]]; then unaffected+=$(ticked "$paths")$'\n'
+      else finding "Changes: an 'unaffected:' line needs a reason: $line"; fi
+    elif [[ $line =~ ^[-*][[:space:]]+\`?none\`?[[:space:].]*$ ]]; then
+      bullets=$((bullets + 1))
+    elif [[ $line =~ ^[-*][[:space:]] ]]; then
+      finding "Changes: not '\`symbol\` reshaped|removed|changed|kept': $line"
+      bullets=$((bullets + 1))
+    fi
+  done <<<"$changes"
+  [[ -z $status ]] || check_change "$status" "$symbols" "$unaffected"
+  [[ $bullets -gt 0 ]] || finding "Changes: empty; list the symbols, or '- none'"
+else
+  finding "no '### Changes' section"
+fi
+
+if ((findings)); then exit 1; fi
+echo "spec-check: pass (${#matched[@]} ADRs apply)"

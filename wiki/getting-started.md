@@ -237,7 +237,7 @@ these settings is unaffected.
    `refine` write a feature test plan into the feature issue, a test plan in each card
    (test-map entries tagged `unit`, `api` or `e2e`), `Visual:` items for judgment
    visuals, and a final journey card for journeys that cross cards
-   ([Planning](planning.md#32-test-plans)).
+   ([Planning](planning.md#33-test-plans)).
 6. **Run a card.** Label it `agent-ready`, or run `/devflow:orchestrate <issue>`. Its PR
    carries the acceptance run, the guard result and, with review on, an Acceptance review
    section with verdicts and evidence. Cards with `Visual:` items always get

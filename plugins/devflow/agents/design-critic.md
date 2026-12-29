@@ -116,6 +116,11 @@ command, the `Standards:` line and the working tree at the base branch. You chec
 plan before anyone builds it, so a conflict that would get a correct build rejected
 stops the run here rather than at review.
 
+When the brief has `ADR rules:`, hold the work item against each listed rule in turn,
+including the card's own `### ADRs` answer where it has one: the answer is a claim to
+check, not proof. A rule the plan would break is a B4 finding; report nothing for a rule
+it meets.
+
 One test decides every finding: **would your own PR review reject a diff that follows
 this instruction exactly?** If not, it is not a finding. Read the work item and the
 written rules and named items listed under Inputs, and report only these, each

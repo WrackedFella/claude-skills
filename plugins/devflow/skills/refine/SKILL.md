@@ -86,6 +86,9 @@ Per card, in dependency order:
    Write the body to a scratch file first: in the system temp directory, or if that is
    denied, in the working tree, deleting it afterwards. The script files the issue and
    links it as a sub-issue of the feature.
+   `card publish` runs `scripts/spec-check` on the body and files nothing while it fails.
+   Fix the design, Footprint, `Changes` or `ADRs` section and publish again; a finding
+   that needs a decision is an escalation (above).
 4. For each earlier card it depends on, `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Add dependency* operation (the earlier card
    blocks it), so the queue does not start it first.
 

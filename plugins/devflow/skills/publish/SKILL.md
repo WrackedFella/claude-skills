@@ -21,6 +21,10 @@ card's spec.
 4. Per approved draft, in dependency order:
    - Write the body per the Tech Lead's Published issues rules: the whole spec, no
      header lines, no template comments, other work as `#N`.
+   - A draft with neither a `### Changes` nor a `### ADRs` section predates
+     `scripts/spec-check`: write both by the Tech Lead's rules, which is not a spec edit.
+     When the check then needs a Footprint or design change, leave the card unfiled and
+     report the output.
    - With `Board header: yes`, make sure the body starts with the board header for the
      card's gate class and `Agent-eligible` (same rule as below); the project's automation
      then applies it, and `--board` only needs `Status=Ready` for an approved card.
