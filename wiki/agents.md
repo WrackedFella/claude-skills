@@ -115,8 +115,12 @@ Reports only:
 - scope creep beyond the spec;
 - docs drift, when the project names a docs directory.
 
-Each finding cites `file:line` with a one-line failure scenario. If nothing material
-remains, it says exactly that.
+Each finding is numbered, cites `file:line` with a one-line failure scenario, and is marked
+`fix` or `ask` (a person decides). If nothing material remains, it says exactly that.
+
+`Mode: re-check` judges each earlier finding at the new head (`FIXED`, `WITHDRAWN`, `OPEN`,
+`ASK`) and reviews the changes since the last read. `orchestrate` and `respond` both use it
+([D0118](../docs/decisions/0118-no-pre-pr-review-finding-is-left-open.md)).
 
 ## acceptance-reviewer
 
