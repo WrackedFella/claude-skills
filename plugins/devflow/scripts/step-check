@@ -32,7 +32,8 @@
 #              implementer or builder call, so the reported counts are for the final code (step 6)
 #   comments   Skill devflow:comment-audit (step 7)
 #   docs       Skill devflow:wiki, when the project names a docs directory (step 8)
-#   review     Agent devflow:reviewer (step 11)
+#   review     Agent devflow:reviewer after the last test-writer, implementer or builder call,
+#              so no change ships unreviewed (step 11)
 #   ship       a Bash call to `gh pr create` or `az repos pr create` (step 12): the PR is
 #              open, not merely the ship skill invoked
 # Bash calls are matched by script basename at the start of a command, so a path, a quoted
@@ -187,7 +188,8 @@ report=$(jq -c --arg domain_review "$domain_review" --argjson docs "$docs" '
       mutation: any($calls | to_entries[] | select($last_change == null or .key > $last_change) | .value; mutation_call),
       comments: any($calls[]; .name == "Skill" and ((.input.skill // "") | test("comment-audit$"))),
       docs: any($calls[]; .name == "Skill" and ((.input.skill // "") | test("(^|:)wiki$"))),
-      review: any($calls[]; . as $c | "reviewer" | agent($c)),
+      review: any($calls | to_entries[] | select($last_change == null or .key > $last_change) | .value;
+        . as $c | "reviewer" | agent($c)),
       ship: any($calls[]; .name == "Bash" and (command_text | test("(^|[;&|(\n])\\s*(gh pr create|az repos pr create)(\\s|$)")))
     } as $done
   | ((if $resumed then [] else [ "intake", "intake-agree" ] end)

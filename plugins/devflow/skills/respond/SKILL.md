@@ -41,14 +41,31 @@ enable auto-merge.
    (`fix(scope): ...` or the fitting type), referencing nothing ephemeral in code
    comments. Merge the base branch into the PR branch if it is behind, before the first worker call, so its
    commits never reach the guards; never rebase or force-push.
-4. Push. Reply on every thread (the *Reply to thread* operation) with what changed (commit SHA) or why nothing did. Never
+4. When the commits change production code or tests, check them before pushing (*Re-check*).
+5. Push. Reply on every thread (the *Reply to thread* operation) with what changed (commit SHA) or why nothing did. Never
    resolve a thread; the commenter does (`devflow:pr-review` resolves its own after it
    confirms the fix).
-5. A surviving mutant is killed with a test (`devflow:test-writer`). Never add to the mutation
+6. A surviving mutant is killed with a test (`devflow:test-writer`). Never add to the mutation
    config's exclusions (for example `.cargo/mutants.toml`) to get green: that loosens the gate,
    and the harness protects such paths in headless runs. When a mutant cannot be tested, reply with
    the exact exclusion line and why, and leave the config unchanged for a human.
-6. A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* section.
+7. A headless run follows `${CLAUDE_PLUGIN_ROOT}/operations.md`'s *Headless runs* section.
+
+## Re-check
+
+Start `devflow:reviewer` with `Mode: re-check`: the base branch, the `Standards:` line, the
+issue number and `Read work item:` line of the item the PR closes (with none, say there is
+no work item), the branch tip when `respond` started (after any base merge) as the SHA last
+reviewed, and every blocker and request from step 1 verbatim with what was done about it.
+
+Each one ends fixed or asked, never left open or deferred:
+
+- `FIXED` or `WITHDRAWN`: done. A `WITHDRAWN` request is answered with why nothing changed
+  (a review blocker: `Declined`, since only the next review can drop it).
+- `OPEN`, or a new finding marked `fix`: fix it as in step 2, then re-check once more.
+- `ASK`, or still `OPEN` after the second re-check: its reply starts with `Declined` and
+  states the question and a proposed default, so a person decides. A new finding marked
+  `ask` goes in a PR-level reply in the same form.
 
 ## Test guard
 

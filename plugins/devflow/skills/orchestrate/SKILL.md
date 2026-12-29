@@ -340,8 +340,24 @@ evidence.
 ## 11. Independent review (at most 2 rounds)
 
 Delegate to `devflow:reviewer` with the issue number (its body is the spec), the base branch, and the `Standards:` and `Read work item:` lines.
-Fix material findings through the builder (`Mode: challenge` for a behavior finding,
-`Mode: refactor` for a structural one). Commit each fix on its own and push. Re-review only if a fix was non-trivial.
+It numbers its findings and marks each `fix` or `ask`. None is dropped, deferred to a
+follow-up or shipped as a known issue: each ends fixed, asked, or withdrawn by the reviewer.
+
+- `fix`: send it to the builder (`Mode: challenge` for a behavior finding, `Mode: refactor`
+  for a structural one). Commit each fix on its own and push. If you judge the finding wrong,
+  change nothing and carry your evidence to the re-check (a command and its output, or the
+  rule or spec line quoted); only the reviewer withdraws a finding.
+- `ask`: a person decides it. Pause, one numbered question per finding with a proposed
+  default. Apply the `fix` findings first, so the pushed branch waits on the questions alone.
+
+**Re-check.** After any fix or dispute, re-run the mutation command when code changed, then
+start a new `devflow:reviewer` with `Mode: re-check`, the first brief's lines, the SHA the
+last review read, and every finding verbatim with what was done about it. It returns
+`FIXED`, `WITHDRAWN`, `OPEN` or `ASK` per finding, and any new finding in the changes since
+that SHA. `OPEN` and new findings start the next fix round. A finding still open after the
+second round's re-check is asked. No change ships that a review has not read: a later change
+(a surviving mutant, a red gate) gets a re-check too. After a resume, the person's answers go
+in the reviewer's brief on a `Decisions:` line.
 
 ## 12. Ship
 
@@ -360,8 +376,8 @@ any feature item table per the project's standards. Then `/devflow:ship`: the PR
 links the issue and includes gate output, the test review (domain items with `Domain-test review: agent`), mutation counts, challenges raised, refactorings made, the
 docs report (pages updated, new pages flagged, or why none were needed), the acceptance
 tests with the last acceptance run and guard results and the Acceptance review section
-(when they apply), reviewer
-findings and their resolution, and manual verification still required. Once the PR
+(when they apply), each reviewer
+finding with its last verdict, and manual verification still required. Once the PR
 is open, set the board Status to `In review` (or the card status without a board; a headless
 run skips this).
 

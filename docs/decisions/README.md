@@ -137,3 +137,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0115](0115-a-write-only-review-leaves-every-forge-write-to-pr-post.md) | A write-only review leaves every forge write to pr-post | Accepted | 2026-12-28 |
 | [D0116](0116-a-run-past-the-token-hour-is-covered-call-by-call.md) | A run past the token's hour is covered call by call, not by a longer token | Accepted | 2026-12-28 |
 | [D0117](0117-a-workflow-mentions-the-owner-when-an-item-waits.md) | A workflow mentions the owner when an item starts waiting for them | Accepted | 2026-12-29 |
+| [D0118](0118-no-pre-pr-review-finding-is-left-open.md) | No pre-PR review finding is left open, and fixes are re-checked | Accepted | 2026-12-29 |
