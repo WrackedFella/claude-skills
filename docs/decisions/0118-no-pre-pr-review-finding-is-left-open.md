@@ -1,6 +1,6 @@
 # D0118 No pre-PR review finding is left open, and fixes are re-checked
 
-- **Status:** Proposed, 2026-12-29. Keeps [D0005](0005-step-11-reviewer.md): step 11 stays `devflow:reviewer`.
+- **Status:** Accepted, 2026-12-29 (claude-skills #212). Keeps [D0005](0005-step-11-reviewer.md): step 11 stays `devflow:reviewer`.
 - **Decision:**
   - `devflow:reviewer` marks each finding `fix` or `ask`. Orchestrate step 11 ends each one fixed, asked (a pause) or withdrawn by the reviewer. None is shipped as a known issue.
   - Every fix or dispute is re-checked by a new reviewer call (`Mode: re-check`), which also reads the changes since the last review. At most 2 fix rounds; a finding still open is asked.
