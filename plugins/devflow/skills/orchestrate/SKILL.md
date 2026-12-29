@@ -166,7 +166,10 @@ If the project names an environment setup command and this session is remote
 
 **Conformance check.** Before step 2, delegate to `devflow:design-critic` twice, in
 parallel, with the same brief: `Mode: intake`, the `Read work item:` and `Standards:`
-lines, and no SHAs. Each checks the work item itself against the written rules and its
+lines, and no SHAs. On the `github` tracker, first run
+`${CLAUDE_PLUGIN_ROOT}/scripts/spec-check --rules --issue <n>` and paste its output into
+both briefs under `ADR rules:`; the builder's briefs get it too. It only lists the rules,
+so a card without `Changes` or `ADRs` sections runs as before. Each checks the work item itself against the written rules and its
 sibling items, and reports only conflicts that would get a correct build rejected at
 review. Save the two reports verbatim to two files and run
 `${CLAUDE_PLUGIN_ROOT}/scripts/intake-agree <a> <b>`; its exit status decides, not your
