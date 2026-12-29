@@ -13,4 +13,3 @@
 - **Evidence:** S97 (job logs of those four runs: Hook decisions sections, denial lists, push and pause failures, run durations); `tests/bash-guard.test.sh` and `tests/step-check.test.sh` cases.
 - **Sources:** S97; D0059; D0089.
 - **Reopen when:** a run that stops after minute 60 shows `post-run: pushed <branch>` failing too (then the token is not the cause), or a run that needs a move, copy or redirect keeps pausing on the denial (then the allow-list changes, not the guard).
-- **Port:** the .NET fork needs the `bash-guard` and `step-check` changes; its pipeline's post-run push uses its own token and `TF_BUILD`.

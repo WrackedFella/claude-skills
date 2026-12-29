@@ -7,4 +7,3 @@
 - **Sources:** S103; D0091.
 - **Limits:** an item read by a command outside those forms leaves the gate class unknown (no test-review requirement) and the kind standard (TDD steps required). A run resumed from an existing branch still owes the steps its earlier run made.
 - **Reopen when:** a stop note shows `gate=unknown`, or a resumed run is blocked for steps its branch history already shows.
-- **Port:** the .NET fork needs the `step-check` change.

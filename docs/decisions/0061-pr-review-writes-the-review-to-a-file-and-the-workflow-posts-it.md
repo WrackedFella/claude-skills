@@ -10,4 +10,3 @@
 - **Evidence:** `tests/pr-post.test.sh` (posts as written, labels on `Route: human`, stale head, refused event, not a review); `tests/pr-facts.test.sh` (`--out`).
 - **Sources:** S61; D0017; D0059.
 - **Reopen when:** a workflow run shows the file written and `pr-post` failing for a reason other than the head moving or a refused event, or a review still ends without a file.
-- **Port:** the .NET fork copies `pr-post` (Azure DevOps has no `gh`; its post step is the `set-vote` and thread calls from *Submit review*), the `--out` option, and the `operations.md` line. Pipeline tokens there have their own lifetime; check it before assuming the same failure.

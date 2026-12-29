@@ -12,4 +12,3 @@
 - **Evidence:** S51 (job log of that run: installed devflow SHA, prompt, denial list, result `success`, failing "Start PR review" step); `tests/step-check.test.sh` cases for the pause comment, denied-command listing and branch push.
 - **Sources:** S51; project rule "a rule that must always hold belongs in a hook or gate script"; D0002; D0026 (a paused run resumes only on a `Resume` comment); D0051.
 - **Reopen when:** the next headless run shows in its job summary that the hook ran (`step-check:` lines) and still ended without a PR or pause; then the workflow step becomes the primary mechanism.
-- **Port:** the .NET fork needs the same skill and hook changes; its pause fallback comment is GitHub-only until it targets Azure DevOps.

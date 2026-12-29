@@ -9,4 +9,3 @@
 - **Evidence:** the run's job log (`Hook decisions` section, `permission_denials_count: 13`); `tests/step-check.test.sh` (block repeated to the cap, `DEVFLOW_STOP_BLOCKS`); `tests/bash-guard.test.sh`.
 - **Sources:** S98; D0002; D0051; D0059; D0089; the project rule "a rule that must always hold belongs in a hook or a gate script".
 - **Reopen when:** a run blocked three times still ends without the missing steps (then the steps, not the count, are the problem), or the Read tool is denied on saved tool-result files in a consumer's allow-list.
-- **Port:** the .NET fork needs the same `step-check` change and guard messages.

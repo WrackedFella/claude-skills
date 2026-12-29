@@ -10,4 +10,3 @@
 - **Evidence:** S99; `tests/step-check.test.sh` (pause note for a pushed and a failed push, rescue token used for the pause calls).
 - **Sources:** S99; S98; D0097; D0059.
 - **Reopen when:** a run under one hour still loses commits, or the job token cannot push the work branch (ruleset).
-- **Port:** the .NET fork needs the same `step-check` change.
