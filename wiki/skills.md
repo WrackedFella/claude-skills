@@ -113,8 +113,10 @@ Addresses review feedback on one pull request. Never resolves a thread, never me
    threads form one change set.
 3. Run the gate and the test guards after each change set; never push red. `test-guard --base <merge base>` (and `e2e-guard` when the project has acceptance tests) rejects a fix that edits or removes a test that exists in the base branch; tests the PR added itself stay editable. Commit per change set; merge the
    base branch if the PR is behind, never rebase or force-push.
-4. Push and reply on every thread with the commit SHA or the reason nothing changed.
-5. Headless runs follow [`operations.md`](../plugins/devflow/operations.md)'s *Headless runs* section.
+4. When code or tests changed, `devflow:reviewer` re-checks every request and blocker before
+   the push: each ends fixed, withdrawn, or asked through a `Declined` reply.
+5. Push and reply on every thread with the commit SHA or the reason nothing changed.
+6. Headless runs follow [`operations.md`](../plugins/devflow/operations.md)'s *Headless runs* section.
 
 Report: threads addressed and declined, commits, anything needing the user.
 
@@ -270,6 +272,7 @@ Decision records behind this page:
 | A `Decision` comment reopens a head | [D0100](../docs/decisions/0100-a-decision-comment-reopens-a-reviewed-head.md) |
 | Large diffs: shards, and shared changes to a person | [D0094](../docs/decisions/0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md), [D0103](../docs/decisions/0103-a-large-diff-that-changes-a-shared-interface-or-format-needs-a-person.md) |
 | What is not a Sign-off trigger or CI failure | [D0093](../docs/decisions/0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md), [D0095](../docs/decisions/0095-pr-facts-ignores-the-review-gate-status.md) |
+| Fixes are re-checked before the push | [D0118](../docs/decisions/0118-no-pre-pr-review-finding-is-left-open.md) |
 | `respond` pushes a test only with its fix | [D0099](../docs/decisions/0099-respond-pushes-a-failing-test-commit-only-with-its-fix.md) |
 | Only trusted content reaches a skill | [D0058](../docs/decisions/0058-outside-content-is-data-and-never-reaches-a-skill.md), [D0080](../docs/decisions/0080-agent-comments-never-write-a-literal-claude-mention.md) |
 | Shared wiki pages change by proposal | [D0055](../docs/decisions/0055-shared-wiki-pages-change-by-proposal.md) |

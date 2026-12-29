@@ -12,7 +12,7 @@ The skill is the procedure; this table indexes it.
 |---|---|---|
 | Standing rules | Gate after every change set, no weakened tests, no merge, push after every commit, foreground subagents when headless, issue body as the only spec | [Skill preamble](../plugins/devflow/skills/orchestrate/SKILL.md) |
 | Guards | Tests and acceptance tests stay the spec; read-only by script | [Test guard](../plugins/devflow/skills/orchestrate/SKILL.md#test-guard), [Acceptance tests](../plugins/devflow/skills/orchestrate/SKILL.md#acceptance-tests) |
-| 1 Intake | Claim a ready item, resume earlier work, check the card against the written rules before any code | [1. Intake](../plugins/devflow/skills/orchestrate/SKILL.md#1-intake) |
+| 1 Intake | Claim a ready item, resume earlier work, check the card against the written rules, with the matched ADR rules listed by `spec-check`, before any code | [1. Intake](../plugins/devflow/skills/orchestrate/SKILL.md#1-intake) |
 | 2 Failing tests | Tests that fail for the right reason, then the `Domain-test review` setting | [2. Failing tests](../plugins/devflow/skills/orchestrate/SKILL.md#2-failing-tests), [Test review](../plugins/devflow/skills/orchestrate/SKILL.md#test-review-agent), [`test-review.md`](../plugins/devflow/skills/orchestrate/test-review.md) |
 | 3 Implementation | Minimum code that passes, one call or one per disjoint part | [3. Implementation](../plugins/devflow/skills/orchestrate/SKILL.md#3-implementation), [Parallel parts](../plugins/devflow/skills/orchestrate/SKILL.md#parallel-parts), [`parallel-parts.md`](../plugins/devflow/skills/orchestrate/parallel-parts.md) |
 | 4 Adversarial challenge | Orchestrator attacks the code; each finding becomes a test (at most 2 rounds) | [4. Adversarial challenge](../plugins/devflow/skills/orchestrate/SKILL.md#4-adversarial-challenge-at-most-2-rounds) |
@@ -84,8 +84,11 @@ check on agent work, and agents grading their own work skew positive
 
 Issue link, gate output, test review (when run), mutation counts, challenges raised,
 refactorings made, docs report, acceptance tests with the last acceptance run and guard
-results and the Acceptance review section (when they apply), reviewer findings and resolutions, and manual
+results and the Acceptance review section (when they apply), each reviewer finding with its last verdict, and manual
 verification still required.
+
+No reviewer finding is dropped or shipped as a known issue: each is fixed, put to a person,
+or withdrawn by the reviewer, and the reviewer re-checks what changed.
 
 A surviving mutant is equivalent only once the input that would kill it has been looked
 for. One that can't be tested or rewritten away is reported in the PR with its reason and
@@ -126,7 +129,8 @@ Decision records behind this page:
 | Choice | Record |
 |---|---|
 | Which agent does each step, and on which model | [D0003](../docs/decisions/0003-orchestrator-on-sonnet.md), [D0005](../docs/decisions/0005-step-11-reviewer.md), [D0006](../docs/decisions/0006-builder-fold.md) |
-| Intake checks the card against written rules | [D0004](../docs/decisions/0004-intake-conformance-check.md) |
+| No pre-PR finding is left open | [D0118](../docs/decisions/0118-no-pre-pr-review-finding-is-left-open.md) |
+| Intake checks the card against written rules | [D0004](../docs/decisions/0004-intake-conformance-check.md), [D0119](../docs/decisions/0119-spec-check-before-the-build.md) |
 | Step hook and its block cap | [D0002](../docs/decisions/0002-step-compliance-is-a-hook.md), [D0089](../docs/decisions/0089-the-step-check-net-covers-every-headless-run-not-only-actions.md), [D0097](../docs/decisions/0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md), [D0102](../docs/decisions/0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) |
 | Guards, and the fix loop under them | [D0019](../docs/decisions/0019-fix-loop-under-test-guard.md) |
 | Refactor items | [D0091](../docs/decisions/0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) |
