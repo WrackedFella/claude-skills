@@ -6,4 +6,3 @@
 - **Evidence:** the Engine line's trace of both runs; `scripts/step-check` before this change (required list ended at `review`); `tests/step-check.test.sh` cases for missing ship, skill-only, mention-only, open-PR and paused runs.
 - **Sources:** project rule "a rule that must always hold belongs in a hook or gate script"; D0002 (step compliance is a hook); `operations.md` Headless runs ("never ends silently").
 - **Reopen when:** a lane makes ship optional (D0012), or the hook's token cannot comment in a runner (then move the fallback to a workflow post-run step).
-- **Port:** the .NET fork needs the same change; its Open PR operation is `az repos pr create`, already matched, but the fallback comment and label are GitHub-only there.

@@ -10,4 +10,3 @@
 - **Evidence:** S57 (job log); `tests/step-check.test.sh` cases for tag-format and event-payload item numbers and the hook log; `tests/bash-guard.test.sh`.
 - **Sources:** S57; D0002; D0056; the project rule "a rule that must always hold belongs in a hook or a gate script".
 - **Reopen when:** a run's job log (`DEVFLOW_HOOK_LOG` output) shows the hook running and still ending without a PR or a pause, or shows no hook lines at all (hooks of an installed plugin not loaded in the action; then the workflow step is the only mechanism and the hooks move to the consumer's settings).
-- **Port:** the .NET fork needs `bash-guard`, its `hooks.json` entry, the `step-check` changes and the `operations.md` line; its Azure Pipelines variant sets `TF_BUILD` instead of `GITHUB_ACTIONS` and has no `GITHUB_EVENT_PATH`.

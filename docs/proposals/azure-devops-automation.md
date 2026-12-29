@@ -230,7 +230,7 @@ size, not as a design.
    only delivery route there.
 10. **Concurrency and stale claims** (3.4) need a policy.
 11. **Rust specifics** in `rust-standards` and the gate command are project contract items
-    and are unaffected; the .NET flavour is planned elsewhere.
+    and are unaffected; a .NET project selects `dotnet-standards`.
 
 ## 8 Order of work
 

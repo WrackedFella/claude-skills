@@ -21,4 +21,3 @@
   - `COLLABORATOR` includes read and triage roles; a collaborator list kept to writers is part of the rule. Owner-side settings (interaction limits to collaborators, approval for fork-PR workflows) are manual.
   - `pr-facts` and the runner treat any bot account as trusted; the apps installed on the repository are the owner's choice.
 - **Reopen when:** an outside account's content is seen to reach a run's context, or a report shows the owner could not moderate from author, time and URL alone.
-- **Port:** the .NET fork needs the same `operations.md` and skill edits; Azure DevOps has no association field, so its *Read work item comments* column filters by project member and *List outside comments* by non-member (Unverified).

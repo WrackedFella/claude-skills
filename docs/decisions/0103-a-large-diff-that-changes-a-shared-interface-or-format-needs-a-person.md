@@ -7,4 +7,3 @@
 - **Sources:** S104; D0094.
 - **Limits:** the flag is a reading by the reviewing model, not a path or symbol check; a change it misses merges as before. Under the limit nothing changes.
 - **Reopen when:** a large interface or format change merges with `Sign-off: agent`, or the flag stops changes the user would not have looked at.
-- **Port:** the .NET fork needs the `pr-verdict`, `pr-facts` and `pr-review` changes.

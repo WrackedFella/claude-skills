@@ -12,4 +12,3 @@
 - **Sources:** S97; D0002; D0056.
 - **Limits:** `--moves` compares lines, so a test deleted whose every line is added elsewhere (copied, not moved) passes; mutation testing and the PR review remain the checks for that. The kind is trusted from the issue body as first read; a run cannot raise it, but a person who mislabels a feature card as a refactor has removed its TDD gate, which the card review is for.
 - **Reopen when:** a refactor-labelled card ships a behavior change that the guard and mutation run missed, or a card needs the swap and the header cannot carry it.
-- **Port:** the .NET fork needs the skill, `step-check`, `test-guard` and `bash-guard` changes, and its board automation must accept `kind` in the header.
