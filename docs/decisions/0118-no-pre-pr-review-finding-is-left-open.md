@@ -11,7 +11,7 @@
 - **Cost:** one more Opus call on a run or fix round with findings, and a pause where a question would have shipped in the PR. A rejected PR that needs a person waited a median 15 h to merge, against 77 min for one an agent fixed.
 - **Not done:** `pr-review` as a dry run at step 11 (claude-skills #86, not pursued); widening what the reviewer checks to the project's ADR directory (spec-time ADR checks are separate work).
 - **Eval:** intent quality, one set shared with the spec-time checks, run after both are on `dev`. Read with D0005's caveat: step 11 and the grader share a rubric, so weigh gate, reference tests and minutes too.
-- **Evidence:** S109.
-- **Sources:** S109; D0005; D0002.
+- **Evidence:** S112.
+- **Sources:** S112; D0005; D0002.
 - **Reopen when:** rejects `devflow:reviewer` could have caught do not fall, or pauses from `ask` findings cost more waiting than the rejects they replace.
 - **Port:** the .NET fork needs the same step 11, `respond`, reviewer and `step-check` changes.
