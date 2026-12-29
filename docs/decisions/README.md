@@ -136,3 +136,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0114](0114-claude-security-may-be-run-and-called-but-not-copied.md) | `claude-security` may be run and called, but none of it is copied here; `security-guidance` stays a local-session choice | Accepted | 2026-12-27 |
 | [D0115](0115-a-write-only-review-leaves-every-forge-write-to-pr-post.md) | A write-only review leaves every forge write to pr-post | Accepted | 2026-12-28 |
 | [D0116](0116-a-run-past-the-token-hour-is-covered-call-by-call.md) | A run past the token's hour is covered call by call, not by a longer token | Accepted | 2026-12-28 |
+| [D0118](0118-no-pre-pr-review-finding-is-left-open.md) | No pre-PR review finding is left open, and fixes are re-checked | Proposed | 2026-12-29 |

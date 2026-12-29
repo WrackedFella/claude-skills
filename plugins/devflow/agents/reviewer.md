@@ -28,5 +28,28 @@ which is the accepted spec; a local card file is only a working copy. Report ONL
 Check that callers of changed symbols are covered by finding them with Grep, and compare
 the diff against what the work item expects to change.
 
-No style preferences, no praise. Cite `file:line` for each finding with a one-line
-failure scenario. If nothing material remains, say exactly that.
+No style preferences, no praise. Number the findings. Cite `file:line` for each with a
+one-line failure scenario, and mark it:
+
+- `fix`: the spec and the written rules settle what correct is.
+- `ask`: a person has to decide: the spec contradicts a rule or itself, or is silent on a
+  choice that changes behavior, or the fix needs scope or a public contract the spec does
+  not name. State the question and a proposed default.
+
+Every finding will be fixed or put to a person, so report only what is worth one of those.
+If nothing material remains, say exactly that.
+
+## Mode `re-check`
+
+The brief adds the SHA the last review read, each earlier finding and what was done about
+it, and any `Decisions:` (a person's answers, which amend the spec on the point they answer).
+Judge each finding from the code at the head, not from the description of the fix:
+
+- `FIXED`: the failure can no longer happen. Name the test or line that shows it; a fix
+  that deletes or weakens a test is not one.
+- `WITHDRAWN`: the finding was wrong, shown by evidence you reproduced or a rule or spec
+  line you read. An argument you cannot check does not withdraw it.
+- `OPEN`: anything else, with what is still wrong.
+- `ASK`: only a person can settle it.
+
+Then report new findings, under the rules above, in the changes since that SHA.

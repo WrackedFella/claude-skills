@@ -84,8 +84,11 @@ check on agent work, and agents grading their own work skew positive
 
 Issue link, gate output, test review (when run), mutation counts, challenges raised,
 refactorings made, docs report, acceptance tests with the last acceptance run and guard
-results and the Acceptance review section (when they apply), reviewer findings and resolutions, and manual
+results and the Acceptance review section (when they apply), each reviewer finding with its last verdict, and manual
 verification still required.
+
+No reviewer finding is dropped or shipped as a known issue: each is fixed, put to a person,
+or withdrawn by the reviewer, and the reviewer re-checks what changed.
 
 A surviving mutant is equivalent only once the input that would kill it has been looked
 for. One that can't be tested or rewritten away is reported in the PR with its reason and
@@ -126,6 +129,7 @@ Decision records behind this page:
 | Choice | Record |
 |---|---|
 | Which agent does each step, and on which model | [D0003](../docs/decisions/0003-orchestrator-on-sonnet.md), [D0005](../docs/decisions/0005-step-11-reviewer.md), [D0006](../docs/decisions/0006-builder-fold.md) |
+| No pre-PR finding is left open | [D0118](../docs/decisions/0118-no-pre-pr-review-finding-is-left-open.md) |
 | Intake checks the card against written rules | [D0004](../docs/decisions/0004-intake-conformance-check.md) |
 | Step hook and its block cap | [D0002](../docs/decisions/0002-step-compliance-is-a-hook.md), [D0089](../docs/decisions/0089-the-step-check-net-covers-every-headless-run-not-only-actions.md), [D0097](../docs/decisions/0097-the-step-check-hook-blocks-each-stop-up-to-a-cap.md), [D0102](../docs/decisions/0102-step-check-reads-the-gate-class-and-kind-only-from-the-fetched-work-item.md) |
 | Guards, and the fix loop under them | [D0019](../docs/decisions/0019-fix-loop-under-test-guard.md) |

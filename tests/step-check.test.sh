@@ -158,6 +158,15 @@ run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/side.jsonl"
 assert_rc 1
 assert_json .missing '["review"]'
 
+t "a change after the last review is stopped until it is re-checked"
+{ full_run; agent builder "Mode: challenge fix the finding"; guard; bash_call "just mutants"; } >"$dir/unreviewed.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/unreviewed.jsonl"
+assert_rc 1
+assert_json .missing '["review"]'
+{ cat "$dir/unreviewed.jsonl"; agent reviewer; } >"$dir/rechecked.jsonl"
+run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/rechecked.jsonl"
+assert_rc 0
+
 t "a run that labelled itself agent-paused owes no later step"
 { user "/devflow:orchestrate 3"; agent design-critic; bash_call "gh issue edit 3 --add-label agent-paused"; } >"$dir/paused.jsonl"
 run "$SCRIPTS/step-check" --claude-md "$dir/CLAUDE.md" "$dir/paused.jsonl"
