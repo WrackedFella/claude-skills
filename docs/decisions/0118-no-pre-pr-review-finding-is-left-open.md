@@ -14,4 +14,3 @@
 - **Evidence:** S112.
 - **Sources:** S112; D0005; D0002.
 - **Reopen when:** rejects `devflow:reviewer` could have caught do not fall, or pauses from `ask` findings cost more waiting than the rejects they replace.
-- **Port:** the .NET fork needs the same step 11, `respond`, reviewer and `step-check` changes.
