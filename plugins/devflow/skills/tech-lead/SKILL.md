@@ -68,11 +68,19 @@ For each work item whose acceptance criteria are approved, write its **Tech spec
 - **Out of scope:** what an implementer might be tempted to change but must not,
   including deferred behavior from the feature and "while I'm here" generalizations
   or cleanups outside the touched code. Name concrete items, not a generic warning.
-- **Footprint:** the files and modules the implementation edits, one line each.
-  Test files are included. Where the test map splits into groups whose footprints do
+- **Footprint:** the files and modules the implementation edits, one path in backticks
+  per line. Test files are included. Where the test map splits into groups whose footprints do
   not overlap, mark the groups as **parts** (`A`, `B`, ...) and tag each test-map entry
   with its part; the orchestrator implements parts in parallel. Overlap in a single
   file means one part.
+- **Changes** (`### Changes`): every existing function, variant, field or type the card
+  reshapes, removes, changes in behavior or deliberately keeps, or `- none`. One bullet
+  each: ``- `Type::member` reshaped|removed|changed|kept``. Name the member that changes,
+  not its whole type, and write a field as `Type.field`. A file that names a symbol but
+  needs no edit goes under that bullet as ``- unaffected: `path` <why>``.
+- **ADRs** (`### ADRs`): one bullet per Decision rule of each ADR that applies,
+  ``- NNNN.k: <how the design meets it, or why the card does not touch it>``, or `- none`.
+  `spec-check --rules <body-file>` lists them. Answer against the rule's own words.
 - **Test map:** each acceptance scenario → the test that proves it
   (example name, per the language standard: `module::tests::scenario_expected_result`,
   `OrderImporterTests.Import_WhenTenantInactive_ReturnsRejected`), plus edge-case tests the design
@@ -102,12 +110,20 @@ card extends actually reads (for a dependency check, direct or transitive edges)
 by reading or running it. An implementer discovering the spec is impossible costs a
 round trip and a deviation.
 
+Before you ask for approval, or publish a card that needs none, run
+`${CLAUDE_PLUGIN_ROOT}/scripts/spec-check <body-file>` from a checkout of the current base
+branch and show its output. It fails on a caller or ADR rule the card does not account
+for. Fix the design or the Footprint; never mark a symbol `kept` or a file `unaffected`
+to get it through. It checks that each question is answered, not that the answer is true.
+An existing item whose body you edit in place gets the same run.
+
 When you ask for approval, give a **Checked** list: each load-bearing claim and the
 file or command that confirmed it, and anything assumed but not checked. It goes in your
 report, not the card, where file references would rot.
 
 When a decision constrains future work, record it as an ADR in the project's ADR
-directory (decision and consequences, not the deliberation). When old code looks
+directory (decision and consequences, not the deliberation), with an
+`**Applies to:**` header line: backticked path globs of the code it governs, or `none`. When old code looks
 unprincipled, check whether it came from a tutorial or prototype before proposing to
 refactor its current shape; compare against how the domain normally builds it.
 

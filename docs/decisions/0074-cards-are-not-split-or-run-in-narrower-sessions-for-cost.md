@@ -1,6 +1,6 @@
 # D0074 Cards are not split, and steps are not moved into narrower sessions, to cut cost
 
-- **Status:** Proposed, 2026-12-01.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-12-01.
 - **Decision:** Three structural ideas are rejected as cost levers; each lists what reopens it. Cost work goes to D0073 and D0075 instead.
 
   | Idea | Verdict | Why |

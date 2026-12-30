@@ -15,7 +15,8 @@ It follows the planning standards the consuming project names in its `CLAUDE.md`
 
 ## 2 Business Analyst (`/devflow:business-analyst`)
 
-Owns what and why; never names packages, modules, types, algorithms or paths.
+Owns what and why; never names packages, modules, types, algorithms or paths. Given an
+existing issue number, it writes the criteria into that issue.
 
 1. **Understand the end state.** Reads vision, design and roadmap; states the long-term
    goal and where the feature fits. Walks concrete use cases and asks direction-setting
@@ -57,11 +58,14 @@ Drafts left by a thread without board access are filed later with `/devflow:publ
   | Section | Content |
   |---|---|
   | Design | Modules and public interfaces touched, data flow, why this approach |
+  | Changes | Existing symbols the card reshapes, removes, changes or keeps, or `none` |
+  | ADRs | One line per Decision rule of each ADR that applies, or `none` |
   | Footprint | Files and modules the implementation edits, tests included, one line each. Where the test map splits into groups with non-overlapping footprints, the groups are **parts** (`A`, `B`, …) and each test-map entry is tagged with its part. Overlap in one file means one part |
   | Out of scope | Concrete tempting changes the implementer must not make |
   | Test map | Each scenario → (example name: `module::tests::scenario_expected_result`), plus implied edge cases |
   | Gate class | `domain` (rules in the project's domain-logic paths; test review applies) or `glue` |
-  | Test plan | Only when the project sets an `Acceptance command` (see [3.2](#32-test-plans)) |
+  | Test plan | Only when the project sets an `Acceptance command` (see [3.3](#33-test-plans)) |
+  | One-way doors | What is costly to reverse (persisted format, public API across packages, event shape, new dependency), or "none". A missing one is a review blocker |
   | Risks | Blast radius, performance, migration or save-format concerns |
 
 - **Verification before approval.** Load-bearing claims (trait bounds, API existence,
@@ -71,16 +75,41 @@ Drafts left by a thread without board access are filed later with `/devflow:publ
 - **ADRs** record decisions that constrain future work: decision and consequences, not
   deliberation.
 
-### 3.1 Hand-off to the queue
+### 3.1 Spec check
+
+[`scripts/spec-check`](../plugins/devflow/scripts/spec-check) fails a card that leaves a
+question unasked; its header is the format reference. It makes no model call.
+
+```mermaid
+flowchart LR
+    C[Card body] --> S{spec-check}
+    S -->|"a caller outside Footprint,<br/>an ADR rule with no line"| F[Fix the spec]
+    F --> C
+    S -->|pass| P[card publish]
+    A["ADR **Applies to:** globs"] --> S
+    P --> I[Orchestrate intake:<br/>both critics get the matched rules]
+```
+
+| Where | Holds a failure |
+|---|---|
+| Tech Lead, before approval (new cards and issues edited in place) | By the skill |
+| `card publish` (Tech Lead, `refine`, `publish`) | Files nothing |
+| Orchestrate intake | Never: it only lists the rules, so filed cards without the sections still run |
+
+It cannot tell whether an answer is true, or find an ADR whose globs are too narrow
+([D0119](../docs/decisions/0119-spec-check-before-the-build.md)).
+
+### 3.2 Hand-off to the queue
 
 1. Create the work branch from the base branch and commit the spec there.
 2. Publish the card with [`scripts/card publish`](board.md#pluginsdevflowscriptscard): it files the issue,
    links it as a sub-issue of the feature and, with a board, sets `Status=Ready`,
    `Gate class` and `Agent-eligible`. Without a board, the card's status line and labels
    are the record.
+3. Link each card it depends on as a blocker, then apply [promotion](#6-promotion).
 4. Report the issue number and branch. Next step: `/devflow:orchestrate`.
 
-### 3.2 Test plans
+### 3.3 Test plans
 
 A project that sets an `Acceptance command` plans its acceptance tests before the build,
 at two levels.
@@ -157,3 +186,14 @@ A card that fails stays unlabeled and the report names the failed check. Under `
 `agent-ready` is the single label that starts unattended work; a runner routes a
 `feature` issue to `refine` and anything else to `orchestrate`. The runner is the
 consumer's (for example a GitHub Actions workflow); devflow defines only the skills.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| `Card review: domain` lets glue cards skip approval | [D0092](../docs/decisions/0092-card-review-domain-lets-glue-cards-skip-approval.md) |
+| Card PRs keep their own review | [D0045](../docs/decisions/0045-card-prs-keep-their-own-review.md) |
+| Only a person sets `kind=refactor` | [D0091](../docs/decisions/0091-refactor-items-swap-the-tdd-steps-for-a-behavior-guard.md) |
+| Queued cards over issue dependencies | [D0027](../docs/decisions/0027-chains-are-queued-dependencies.md), [D0030](../docs/decisions/0030-chain-stops-at-human-driven-cards.md) |

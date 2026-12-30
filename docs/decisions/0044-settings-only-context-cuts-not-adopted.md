@@ -1,6 +1,6 @@
 # D0044 `bashOutputMaxChars` and `--exclude-dynamic-system-prompt-sections` are not adopted on smoke evidence
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-11-27.
 - **Decision:** Neither settings-only cut from D0041 is adopted. Both stay open for a standard-tier run once the D0040 meter has data from real runs.
 - **Why:**
   - **Quality held, cost did not clear the bar.** Smoke set (ENG-F1-10 and FPS-F9-01, 2 runs each, devflow pinned to `main` at `c8bb9a4`, moho `orchestrate-eval.yml` with the two settings as inputs): passes were 1 of 4 (baseline), 1 of 3 (`bashOutputMaxChars=10000`; one replay cancelled) and 1 of 4 (`--exclude-dynamic-system-prompt-sections`), inside the D0008 noise bar.

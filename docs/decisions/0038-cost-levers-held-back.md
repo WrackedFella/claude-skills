@@ -1,6 +1,6 @@
 # D0038 Cost levers held back until evidence supports them
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-11-27.
 - **Decision:** These stay out of the plan; each lists what would reopen it.
 
   | Lever | Why held | Reopen when |

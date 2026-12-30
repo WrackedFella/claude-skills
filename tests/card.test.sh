@@ -1,8 +1,9 @@
 # shellcheck shell=bash disable=SC2016,SC2089,SC2090 # fixtures hold literal $, backticks and JSON
 # card: files an issue, links it under its feature, optionally sets board fields.
 
+# A card that passes spec-check.
 body=$(mktemp)
-echo "spec" >"$body"
+printf '### Changes\n- none\n### ADRs\n- none\n### Footprint\n- `x.rs`\n' >"$body"
 
 export GH_REPO=o/r
 
@@ -93,3 +94,12 @@ d=$(mktemp -d); git -C "$d" init -q; git -C "$d" remote add origin http://127.0.
 run env -u GH_REPO bash -c 'cd "$1" && "$2/card" link 8 7' _ "$d" "$SCRIPTS"
 assert_rc 0
 grep -q "repos/o/r/issues/8/dependencies" "$GH_LOG" || _fail "wrong repository"
+
+t "a card that fails spec-check files nothing"
+use_gh_stub
+bad=$(mktemp)
+echo "spec" >"$bad"
+run "$SCRIPTS/card" publish 5 "T" "$bad"
+assert_rc 1
+assert_err_contains "nothing filed"
+[[ ! -s $GH_LOG ]] || _fail "gh was called"

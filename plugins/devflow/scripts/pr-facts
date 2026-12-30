@@ -17,6 +17,7 @@
 #
 # Output fields: mode, repo, pr, head_sha, base_ref, base_sha, author, draft, state,
 # labels, issue, issue_title, id_match, gate_class, tier, ci, conflict, changed_lines,
+# over_size_limit (changed_lines > SIZE_LIMIT, whether or not a size trigger stands),
 # test_lines (changed_lines counts neither lockfiles nor test files),
 # files, domain_hits, security_hits, signoff_triggers, outside_comments, outside_refs ([{author, at, url}] of those comments),
 # issue_edited_after_open,
@@ -533,7 +534,7 @@ facts=$(jq -n \
   --argjson lines "$changed_lines" --argjson tl "$test_lines" --argjson files "$(arr "${files[@]+"${files[@]}"}")" \
   --argjson domain "$(arr "${domain_hits[@]+"${domain_hits[@]}"}")" --argjson security "$security_hits" \
   --argjson triggers "$(arr "${triggers[@]+"${triggers[@]}"}")" \
-  --argjson sharded "$sharded" --argjson shards "$shards" \
+  --argjson sharded "$sharded" --argjson shards "$shards" --argjson limit "$SIZE_LIMIT" \
   --argjson dep_exempt "$(arr "${dep_exempt[@]+"${dep_exempt[@]}"}")" \
   --argjson append_ok "$(arr "${append_ok[@]+"${append_ok[@]}"}")" \
   --argjson covers "$ci_covers" --argjson outside "$outside" --argjson outside_refs "$outside_refs" --argjson edited "$edited" --argjson prior "$prior" \
@@ -544,7 +545,7 @@ facts=$(jq -n \
    draft: $draft, state: $state, labels: $labels,
    issue: (if $issue == "" then null else ($issue | tonumber) end), issue_title: $title,
    id_match: $id_match, gate_class: $gate, tier: $tier, ci: $ci, conflict: $conflict,
-   changed_lines: $lines, test_lines: $tl, files: $files, domain_hits: $domain, security_hits: $security,
+   changed_lines: $lines, over_size_limit: ($lines > $limit), test_lines: $tl, files: $files, domain_hits: $domain, security_hits: $security,
    signoff_triggers: $triggers, sharded: $sharded, shards: $shards, dep_exempt: $dep_exempt,
    append_only_ok: $append_ok, outside_comments: $outside, outside_refs: $outside_refs,
    issue_edited_after_open: $edited, prior_reviews: $prior, decisions: $decisions, ci_covers: $covers, advisory: $advisory,

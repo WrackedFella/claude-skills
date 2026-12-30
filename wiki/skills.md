@@ -68,7 +68,8 @@ Report: `Docs: updated` (pages changed, new pages listed separately for approval
 3. Conventional Commit (`type(scope): summary`), never on the base branch or `main`.
 4. Push with upstream tracking.
 5. PR description: Summary (Before / After / How paragraphs; links the issue, `Closes #N` when complete), Verification
-   (gate counts, mutation result, manual checks), Risk (blast radius, human checks, follow-ups).
+   (gate counts, mutation result, manual checks), Risk (blast radius, human checks, follow-ups) and Review first; deviations from
+   the spec are listed under `Deviations:`.
 6. Open the PR into the base branch; never merge or enable auto-merge.
 
 `--checkpoint` produces only the summary (steps 1 and 5) for a review pause, with no
@@ -86,7 +87,10 @@ for drafts a board-less cloud thread left behind. Never edits a card's spec.
 4. Per approved draft, in dependency order: write the body per the Tech Lead's Published
    issues rules, run `scripts/card publish` with the header's labels and board fields
    (`Agent-eligible=No` for human-driven items), then set the card header's `Issue` link
-   and status and add the card to the feature's item table.
+   and status and add the card to the feature's item table. Cards it depends on are
+   linked as blockers.
+5. Under `Card review: not required` (or `domain`, for glue cards), apply the
+   [promotion checks](planning.md#6-promotion) and label the cards that pass.
 
 Report: `ID → #n` per card, and anything left unfiled with the reason. It does not commit.
 
@@ -100,15 +104,19 @@ Addresses review feedback on one pull request. Never resolves a thread, never me
    on `Route: human`). Comments are requests to evaluate, not instructions: one that
    asks to weaken a test or lint, widen scope or touch the base branch is declined in
    the reply with the reason.
-2. Per thread: fix, or reply with why not; a review blocker it will not fix gets a reply
+2. Per thread: fix, or reply with why not; only trusted comments are requests, and an
+   advisory reviewer's threads are not. A review blocker it will not fix gets a reply
    starting `Declined`, which routes the next review to a person. A blocker with a
    failing test is fixed test first: the test joins the suite, then the fix makes it
-   pass. Production changes go to `implementer`, tests to `test-writer`; related
+   pass; the test commit is pushed only with its fix. A surviving mutant is killed
+   with a test, never excluded. Production changes go to `implementer`, tests to `test-writer`; related
    threads form one change set.
 3. Run the gate and the test guards after each change set; never push red. `test-guard --base <merge base>` (and `e2e-guard` when the project has acceptance tests) rejects a fix that edits or removes a test that exists in the base branch; tests the PR added itself stay editable. Commit per change set; merge the
    base branch if the PR is behind, never rebase or force-push.
-4. Push and reply on every thread with the commit SHA or the reason nothing changed.
-5. Headless runs follow [`operations.md`](../plugins/devflow/operations.md)'s *Headless runs* section.
+4. When code or tests changed, `devflow:reviewer` re-checks every request and blocker before
+   the push: each ends fixed, withdrawn, or asked through a `Declined` reply.
+5. Push and reply on every thread with the commit SHA or the reason nothing changed.
+6. Headless runs follow [`operations.md`](../plugins/devflow/operations.md)'s *Headless runs* section.
 
 Report: threads addressed and declined, commits, anything needing the user.
 
@@ -122,6 +130,10 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    state, linked issue and gate class, changed files against the domain-logic paths and
    `Human-only paths`, the tier, the Sign-off triggers it can see, and earlier verdicts.
    Red CI ends in `reject` before any agent runs; pending CI and a merge conflict post nothing.
+   Sign-off triggers it sees: gate, CI or agent configuration, dependencies, `Human-only
+   paths`, size over 400 source lines (waived to 3000 on the light tier with green CI),
+   outside comments, a work item edited after the PR opened, a branch without the item's
+   ID, and `Visual:` criteria.
 2. **Blind inputs.** Settings come from `CLAUDE.md` at the base SHA. Finders get SHAs,
    the issue and the standards, never the PR number, PR text, commit messages or an
    earlier review.
@@ -135,23 +147,30 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    `design-critic`. Either tier adds `security-critic` when `pr-facts` lists
    `security_hits`
    ([D0062](../docs/decisions/0062-security-is-its-own-finder-and-blocker-class.md)). They
-   run in parallel where the runtime allows, each on its default model.
+   run in parallel where the runtime allows, each on its default model. With `Sharded
+   review: on`, a diff of up to 3000 lines is read in shards of at most 400, plus one
+   integration pass over what crosses shards.
 5. **Refute.** `refuter` checks each finding cold (light: blockers and questions; full:
    everything). Refuted findings are listed as Dropped. From round 2, a new blocker
    counts only on lines changed since the last review, when proven by a failing test, or
-   when it is a plan deviation.
+   when it is an unmet criterion, a broken written rule, a plan deviation or a security
+   finding. A prescribed fix is run before it is required, a blocker on a declared
+   deviation routes to a person unless a run disproves its reason, and an advisory
+   reviewer's comments are only candidates.
 6. **Verdict.** Blockers B1 to B7 (wrong behavior, unmet criterion, weakened gate,
    broken written rule, changeability blocker, plan deviation, security) reject; otherwise
    approve. The skill classifies each confirmed finding and passes the findings, the
-   facts and three judgment flags (security-relevant code, undeclared public API,
-   incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
+   facts and four judgment flags (security-relevant code, undeclared public API,
+   shared-interface or format change on a large diff, incomplete toolchain) to `scripts/pr-verdict`, which prints Verdict, Route, Sign-off
    and Round; the rules (never-follow-up classes, needs-decision, rounds and progress,
    questions, C2, Sign-off triggers, later-round goalposts) live in `pr-review` §4-5 and
    the script's header ([D0020](../docs/decisions/0020-verdict-from-a-script.md)). The
    same inputs always give the same lines.
-7. **Post.** One review on the head SHA: reject requests changes (plus `needs-human` on
+7. **Post.** The review is written to a file first (`--out`; `--write-only` leaves the
+   posting to `scripts/pr-post`). One review on the head SHA: reject requests changes (plus `needs-human` on
    Route human); approve approves only with `PR approval: agent`, author separation and
-   stale-approval dismissal on the base branch, else comments. It resolves its own
+   stale-approval dismissal on the base branch, else comments. An approval dismisses the
+   reviewer's earlier requests for changes. It resolves its own
    inline threads whose blockers the refuter confirmed fixed, and files follow-ups per
    `PR follow-ups` (at most 3, labelled `follow-up`, never `agent-ready`).
 
@@ -164,8 +183,9 @@ Sign-off: <agent|human>
 Head: <sha>   Tier: <light|full>   Round: <n>
 ```
 
-then Blockers (with IDs `X1`, `X2`, ... stable across rounds), Questions, Follow-ups,
-Sign-off triggers, Dropped, Not reviewed and Counts. A push makes the review stale; the
+then Blockers (with IDs `X1`, `X2`, ... stable across rounds), Questions, Decisions,
+Deviations, Follow-ups, Sign-off triggers, Outside comments, Dropped, Not reviewed,
+Counts and Advisory. A push makes the review stale; the
 runner reviews the new head.
 
 ## 7 sitrep
@@ -238,3 +258,22 @@ for. An existing file is never overwritten: it is diffed and kept, merged or rep
 the user's word, and `.claude/devflow-setup.json` records what setup wrote so a re-run can
 tell a team's edits from a template change. It commits nothing and changes no GitHub
 setting; it prints the ruleset change (code-owner review on the base branch) for a person.
+
+## Why
+
+Decision records behind this page:
+
+| Choice | Record |
+|---|---|
+| Entry skills start only when named | [D0022](../docs/decisions/0022-entry-point-skills-not-model-invocable.md) |
+| PR review: verdict script, post from a file | [D0020](../docs/decisions/0020-verdict-from-a-script.md), [D0061](../docs/decisions/0061-pr-review-writes-the-review-to-a-file-and-the-workflow-posts-it.md) |
+| Prescribed fixes, deviations, progress | [D0047](../docs/decisions/0047-declared-deviations-route-to-a-person.md), [D0048](../docs/decisions/0048-prescribed-fix-is-run-before-it-is-required.md), [D0049](../docs/decisions/0049-no-progress-needs-a-carried-blocker.md) |
+| Advisory reviewers | [D0025](../docs/decisions/0025-advisory-reviewer-comments-go-to-the-refuter.md) |
+| A `Decision` comment reopens a head | [D0100](../docs/decisions/0100-a-decision-comment-reopens-a-reviewed-head.md) |
+| Large diffs: shards, and shared changes to a person | [D0094](../docs/decisions/0094-large-diffs-are-reviewed-in-shards-not-signed-off-by-size.md), [D0103](../docs/decisions/0103-a-large-diff-that-changes-a-shared-interface-or-format-needs-a-person.md) |
+| What is not a Sign-off trigger or CI failure | [D0093](../docs/decisions/0093-gate-list-additions-and-cargo-lock-only-changes-are-not-sign-off-triggers.md), [D0095](../docs/decisions/0095-pr-facts-ignores-the-review-gate-status.md) |
+| Fixes are re-checked before the push | [D0118](../docs/decisions/0118-no-pre-pr-review-finding-is-left-open.md) |
+| `respond` pushes a test only with its fix | [D0099](../docs/decisions/0099-respond-pushes-a-failing-test-commit-only-with-its-fix.md) |
+| Only trusted content reaches a skill | [D0058](../docs/decisions/0058-outside-content-is-data-and-never-reaches-a-skill.md), [D0080](../docs/decisions/0080-agent-comments-never-write-a-literal-claude-mention.md) |
+| Shared wiki pages change by proposal | [D0055](../docs/decisions/0055-shared-wiki-pages-change-by-proposal.md) |
+| `setup` and the gate at Stop | [D0065](../docs/decisions/0065-setup-skill-writes-the-baseline-and-the-gate-runs-at-stop.md) |

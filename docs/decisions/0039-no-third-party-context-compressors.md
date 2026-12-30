@@ -1,6 +1,6 @@
 # D0039 No third-party output compressor, prompt proxy, compression MCP or efficiency plugin is adopted
 
-- **Status:** Proposed, 2026-11-27.
+- **Status:** Accepted, 2026-12-27 (the maintainer). Proposed 2026-11-27.
 - **Decision:** RTK, context-mode, Headroom, LLMLingua and the marketplace efficiency plugins (caveman, claude-mem, superpowers, Ponytail) stay out of devflow's runs, cloud environment and plugin. The same job is done by a devflow-owned hook (D0041) if the measurements in D0040 show a source worth cutting.
 - **Why:**
   - **The target is small.** Production cost is cache read (54% of Sonnet orchestrate spend) over context that accumulates across calls; gate and test output, which these tools shrink best, are already small (D0035, D0036). Independent measurements agree: RTK cut tool-output tokens 38% yet paired cost rose 6.8%; JetBrains measured +7.6% cost at low effort and nothing at high effort; a 614M-token replay of RTK, Headroom and caveman saved 3.7% of spend (S42).

@@ -176,12 +176,15 @@ prescribed fix failed the refuter's `fix` mode (§4). The facts file (§1) is th
 Bash call:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/pr-verdict --facts <facts> --findings <findings> [--max-rounds $PR_REVIEW_MAX_ROUNDS] [--security-relevant] [--undeclared-api] [--toolchain-incomplete]
+${CLAUDE_PLUGIN_ROOT}/scripts/pr-verdict --facts <facts> --findings <findings> [--max-rounds $PR_REVIEW_MAX_ROUNDS] [--security-relevant] [--undeclared-api] [--shared-change] [--toolchain-incomplete]
 ```
 
-Pass the three flags only when you read the change that way: `--security-relevant`
+Pass the four flags only when you read the change that way: `--security-relevant`
 (authentication, input parsing at a trust boundary, `unsafe` or its equivalent),
 `--undeclared-api` (a public API or persisted format the spec does not name),
+`--shared-change` (the diff changes or removes a public item that code outside its own
+component uses, or changes a persisted or wire format, whether or not the spec names it;
+adding a public item alone does not count; the script applies it only over the size limit),
 `--toolchain-incomplete` (a full-tier toolchain could not run). The script never infers
 them.
 
@@ -236,12 +239,21 @@ comment with the same text.
 
 Dry run: write the body to the out-file and stop.
 
-Otherwise re-read the head SHA (*Read PR review context*); if it moved, discard and
-start over. Then write the whole review with the Write tool to the `--out` file, as the
+Otherwise, unless `--write-only` (`pr-post` refuses a moved head), re-read the head SHA
+(*Read PR review context*); if it moved, discard and start over. Then write the whole review with the Write tool to the `--out` file, as the
 *Submit review* payload (`event`, `body`, `comments[]`, `commit_id` = the reviewed SHA),
-before any call that posts it. With `--write-only`, skip the submit below, do the other
-after-steps, and report the file's path as the review; the workflow posts it and labels
-`needs-human`. Otherwise run *Submit review* with that file as its `--input`:
+before any call that posts it. With `--write-only` the run's token may have expired, so
+the run writes nothing to the forge: put the after-steps' writes in the same file, skip
+the submit, and report the file's path as the review. `pr-post` posts it with a fresh
+token, labels `needs-human` and makes those writes:
+
+- `resolve`: the node ids of the threads *Resolve* below names.
+- `followups` (setting `issue` only): at most 3 of `{id, title, body, labels}`, with the
+  labels *Follow-ups* below gives and `issue` set to the number of an open issue the dedup
+  matched. A dedup read that fails leaves `issue` out. The body's Follow-ups section
+  lists them as "to file".
+
+Otherwise run *Submit review* with that file as its `--input`:
 
 | Outcome | Event | Then |
 |---|---|---|
@@ -262,7 +274,7 @@ payload: report `Submit failed: <the command's error>` and the file's path as th
 lines of the report, and stop. The file is the review; a caller posts it with
 `${CLAUDE_PLUGIN_ROOT}/scripts/pr-post <pr> <file>`.
 
-After submitting:
+After submitting (with `--write-only`, only remove the review worktree):
 
 - **Resolve** (*Resolve review thread*) each of your own inline threads whose blocker
   the refuter reported `FIXED` this round. Never resolve another author's thread.

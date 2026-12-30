@@ -12,4 +12,3 @@
 - **Evidence:** S102.
 - **Sources:** S102; D0002.
 - **Reopen when:** a run again reports a killable mutant as equivalent, or the extra mutation reruns push runs past the job limit.
-- **Port:** the .NET fork needs the same step 6 and builder wording.

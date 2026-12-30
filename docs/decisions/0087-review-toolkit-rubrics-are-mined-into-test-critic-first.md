@@ -1,6 +1,6 @@
 # D0087 `pr-review-toolkit` rubrics are mined into `test-critic` first; the PR-review prompts wait
 
-- **Status:** Proposed, 2026-12-04. `test-critic` step applied in the PR that adds this record (Justin, 2026-12-04); review roles wait.
+- **Status:** Accepted, 2026-12-04 (claude-skills #175 applied the `test-critic` step; review roles wait, as the maintainer asked).
 - **Decision:**
   - **Mine, do not depend.** The plugin ships six agents: comment-analyzer, pr-test-analyzer, silent-failure-hunter, type-design-analyzer, code-reviewer and code-simplifier (S91). Devflow keeps its own agents and may adapt rubric wording from the Apache-2.0 text; no text was copied, so no attribution is carried.
   - **Order.**
