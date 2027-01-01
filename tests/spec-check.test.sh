@@ -50,6 +50,15 @@ card '- `Item::Other` removed' "$answered" src/
 run "$SCRIPTS/spec-check" "$body"
 assert_rc 0
 
+t "every Changes bullet is checked, not only the first"
+fixture
+card $'- `Item::Other` reshaped\n- `Rig::backpack` removed' "$answered" src/item.rs
+run "$SCRIPTS/spec-check" "$body"
+assert_rc 1
+assert_contains '`Item::Other` (reshaped)'
+assert_contains '`Rig::backpack` (removed)'
+assert_lacks "unbound variable"
+
 t "a method is found where it is called on a value"
 fixture
 card '- `Rig::backpack` changed' "$answered" src/item.rs

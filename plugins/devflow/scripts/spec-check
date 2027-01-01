@@ -241,8 +241,10 @@ if changes=$(section Changes); then
   sub='^[[:space:]]+[-*][[:space:]]+unaffected:[[:space:]]*((`[^`]+`[[:space:],]*)+)(.*)$'
   while IFS= read -r line; do
     if [[ $line =~ $bullet ]]; then
+      # Read the captures first: check_change runs its own matches over BASH_REMATCH.
+      next_status=${BASH_REMATCH[4]} next_symbols=${BASH_REMATCH[1]}
       [[ -z $status ]] || check_change "$status" "$symbols" "$unaffected"
-      status=${BASH_REMATCH[4]} symbols=$(ticked "${BASH_REMATCH[1]}" | tr '\n' ' ') unaffected=""
+      status=$next_status symbols=$(ticked "$next_symbols" | tr '\n' ' ') unaffected=""
       bullets=$((bullets + 1))
     elif [[ $line =~ $sub && -n $status ]]; then
       paths=${BASH_REMATCH[1]} why=${BASH_REMATCH[3]}
