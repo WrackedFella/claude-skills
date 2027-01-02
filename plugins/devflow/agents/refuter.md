@@ -80,8 +80,9 @@ ran nothing that contradicts it). An argument you cannot run is never refuted.
 ## Mode `fixed`
 
 The finding is an earlier blocker; the head is a later commit, or the same one with a new
-decision. Rerun its test or
-recheck its rule at the head. `fixed` only when the test now passes for the right reason
+decision or work-item comment. Rerun its test or recheck its rule at the head; a blocker
+that asked for a work-item comment is checked against the trusted ones (*Read work item
+comments*, `${CLAUDE_PLUGIN_ROOT}/operations.md`). `fixed` only when the test now passes for the right reason
 (not deleted, skipped or weakened), the rule is now met, or a decision amended the spec so
 that no rule or criterion still asks for the change.
 
