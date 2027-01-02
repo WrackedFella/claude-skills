@@ -68,7 +68,7 @@ Decision records behind this page:
 | Choice | Record |
 |---|---|
 | Chains are queued dependencies, advanced by script | [D0027](../docs/decisions/0027-chains-are-queued-dependencies.md), [D0028](../docs/decisions/0028-chain-advances-on-events-with-a-cron-backstop.md), [D0029](../docs/decisions/0029-chain-cards-merge-into-dev.md), [D0030](../docs/decisions/0030-chain-stops-at-human-driven-cards.md), [D0057](../docs/decisions/0057-chain-slots-count-active-items-and-start-by-priority.md) |
-| No start on an overlapping footprint | [D0054](../docs/decisions/0054-footprint-aware-start.md) |
+| No start on an overlapping footprint | [D0054](../docs/decisions/0054-footprint-aware-start.md), [D0124](../docs/decisions/0124-shared-wiring-files-do-not-hold-a-queued-card.md) (shared wiring files excepted) |
 | Conflicts resolved only when present | [D0031](../docs/decisions/0031-conflicts-resolved-only-when-present.md), [D0053](../docs/decisions/0053-a-conflict-is-not-a-review-blocker.md) |
 | No feature integration branches by default | [D0052](../docs/decisions/0052-feature-branches-do-not-fix-merge-churn.md) |
 | Shared wiki pages | [D0055](../docs/decisions/0055-shared-wiki-pages-change-by-proposal.md) |
