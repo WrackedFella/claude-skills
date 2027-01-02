@@ -143,3 +143,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0121](0121-a-workflow-starts-the-all-os-ci-run-a-build-asks-for.md) | A workflow starts the all-OS CI run that an unattended build asks for | Accepted | 2027-01-02 |
 | [D0122](0122-an-agent-merge-waits-for-every-ci-run-on-the-head.md) | An agent merge waits for every CI run on the head | Accepted | 2027-01-02 |
 | [D0123](0123-a-comment-only-fix-is-reviewed-on-the-same-head.md) | A fix that needed only a work-item comment is reviewed on the same head | Accepted | 2027-01-02 |
+| [D0124](0124-shared-wiring-files-do-not-hold-a-queued-card.md) | Shared wiring files do not hold a queued card | Accepted | 2027-01-02 |
