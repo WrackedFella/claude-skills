@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Stop hook: a headless pr-review run does not end before it has written its review.
+#
+#   review-check    hook JSON on stdin
+#
+# It applies when the run is headless (GITHUB_ACTIONS=true, TF_BUILD=True,
+# CLAUDE_CODE_ENTRYPOINT=sdk-cli or DEVFLOW_HEADLESS=true) and the user's own message is
+# `/devflow:pr-review ... --out <file>` without `--dry-run`. The stop is allowed when <file>
+# is a review `pr-post --check` accepts, or when pr-facts reported `stop skip` or `stop wait`.
+# Otherwise it is blocked, up to DEVFLOW_STOP_BLOCKS blocks (default 3, counted in a file
+# keyed on the transcript path); the stop after the last one goes through, and the caller
+# still finds no review. Best effort: anything it cannot read lets the stop through.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+note() { [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- review-check: $*" >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true; }
+
+input=$(cat)
+[[ ${GITHUB_ACTIONS:-} == true || ${TF_BUILD:-} == True || ${CLAUDE_CODE_ENTRYPOINT:-} == sdk-cli \
+  || ${DEVFLOW_HEADLESS:-} == true ]] || exit 0
+transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+cwd=$(jq -r '.cwd // empty' <<<"$input")
+[[ -f $transcript ]] || { note "no transcript at '$transcript'; nothing checked"; exit 0; }
+
+# The invocation's arguments, from the user's own messages only: skill text is `isMeta` and
+# subagents are sidechains.
+args=$(jq -rs '
+  [ .[] | select(.type == "user" and (.isMeta // false | not) and (.isSidechain // false | not))
+    | .message.content
+    | if type == "string" then . else map(select(.type == "text") | .text) | join("\n") end
+    | capture("<command-name>/?devflow:pr-review</command-name>[\\s\\S]*?<command-args>(?<a>[^<]*)</command-args>").a,
+      capture("^\\s*/devflow:pr-review +(?<a>[^\n]*)").a ]
+  | first // "" | gsub("\n"; " ")' "$transcript")
+
+out=""
+read -ra words <<<"$args"
+for ((i = 0; i < ${#words[@]}; i++)); do
+  case ${words[i]} in
+    --dry-run) exit 0 ;;
+    --out) out=${words[i + 1]:-} ;;
+  esac
+done
+[[ -n $out ]] || exit 0
+[[ $out == /* ]] || out=${cwd:-.}/$out
+
+"$here/pr-post" --check "$out" >/dev/null 2>&1 && exit 0
+
+# `skip` and `wait` end the skill with nothing to post; only pr-facts's own output counts.
+facts_stop=$(jq -rs '
+  def text: if type == "string" then . elif type == "array" then map(.text // "") | join("\n") else "" end;
+  map(select(.isSidechain // false | not)) as $m
+  | [ $m[] | select(.type == "assistant") | .message.content[]?
+      | select(.type == "tool_use" and .name == "Bash" and (.input.command // "" | test("/pr-facts( |\"|$)"))) | .id ] as $ids
+  | [ $m[] | select(.type == "user") | .message.content | arrays | .[]
+      | select(.type == "tool_result" and (.tool_use_id as $t | any($ids[]; . == $t))) | .content | text
+      | capture("pr-facts: wrote .*, stop (?<v>[a-z]+)\\)").v ]
+  | last // ""' "$transcript")
+[[ $facts_stop != skip && $facts_stop != wait ]] || exit 0
+
+max_blocks=${DEVFLOW_STOP_BLOCKS:-3}
+[[ $max_blocks =~ ^[0-9]+$ ]] || max_blocks=3
+state=${TMPDIR:-/tmp}/devflow-review-check-$(printf %s "$transcript" | cksum | cut -d' ' -f1)
+blocks=$(cat "$state" 2>/dev/null || echo 0)
+[[ $blocks =~ ^[0-9]+$ ]] || blocks=0
+if ! { [[ -e $state ]] || : >"$state"; } 2>/dev/null; then
+  # Uncounted blocks could loop, so allow one.
+  [[ $(jq -r '.stop_hook_active // false' <<<"$input") != true ]] || exit 0
+fi
+if [[ $blocks -ge $max_blocks ]]; then
+  note "no review at $out after $blocks block(s); letting the run end"
+  exit 0
+fi
+echo $((blocks + 1)) >"$state" 2>/dev/null || true
+note "stop $((blocks + 1)): no review at $out"
+
+jq -n --arg out "$out" '{
+  decision: "block",
+  reason: ("This pr-review run is ending with no review at " + $out + ". Continue from the first unfinished step of the"
+    + " pr-review skill and write the review there. The verdict lines come only from pr-verdict, run on findings"
+    + " the refuter confirmed. Use one plain command per Bash call and the Write tool for files.")
+}'
