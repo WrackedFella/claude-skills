@@ -1,6 +1,6 @@
 # D0126 Approved wording merges wherever and whenever it was approved
 
-- **Status:** Proposed (moho #1997). Amends D0110.
+- **Status:** Accepted, 2027-01-02 (the maintainer; moho #1997). Amends D0110.
 - **Decision:** a thread merges its own text PR into `dev` once the user has approved its wording, in any project thread or chat or on a decision card, before or after the PR opens. The user must have been shown the exact wording. The thread compares the diff with it; only links, numbers, dates, status and index lines, and typography may differ, and anything else goes back to the user. The comment on the PR links the approval and the wording and lists the differences. D0110's file exclusions and required checks stand.
 - **Why:** D0110 asked for approval of the commit the user was shown. The user normally approves a draft before any commit exists, so threads asked for a second approval by merging.
 - **Evidence:** S118. In the two drafts compared with their PRs (moho #1780, #1912), the design document wording matched apart from typography.

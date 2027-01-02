@@ -145,4 +145,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0123](0123-a-comment-only-fix-is-reviewed-on-the-same-head.md) | A fix that needed only a work-item comment is reviewed on the same head | Accepted | 2027-01-02 |
 | [D0124](0124-shared-wiring-files-do-not-hold-a-queued-card.md) | Shared wiring files do not hold a queued card | Accepted | 2027-01-02 |
 | [D0125](0125-planning-does-not-order-cards-on-shared-wiring-files.md) | Planning does not order cards that share only wiring files | Accepted | 2027-01-02 |
-| [D0126](0126-approved-wording-merges-wherever-it-was-approved.md) | Approved wording merges wherever and whenever it was approved | Proposed | 2027-01-02 |
+| [D0126](0126-approved-wording-merges-wherever-it-was-approved.md) | Approved wording merges wherever and whenever it was approved | Accepted | 2027-01-02 |
