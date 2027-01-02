@@ -139,4 +139,5 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0117](0117-a-workflow-mentions-the-owner-when-an-item-waits.md) | A workflow mentions the owner when an item starts waiting for them | Accepted | 2026-12-29 |
 | [D0118](0118-no-pre-pr-review-finding-is-left-open.md) | No pre-PR review finding is left open, and fixes are re-checked | Accepted | 2026-12-29 |
 | [D0119](0119-spec-check-before-the-build.md) | A script checks each card for callers and ADR rules before the build | Accepted | 2026-12-29 |
-| [D0120](0120-a-comment-only-fix-is-reviewed-on-the-same-head.md) | A fix that needed only a work-item comment is reviewed on the same head | Accepted | 2027-01-02 |
+| [D0120](0120-a-headless-review-does-not-end-without-its-review-file.md) | A headless PR review does not end without its review file | Accepted | 2027-01-02 |
+| [D0123](0123-a-comment-only-fix-is-reviewed-on-the-same-head.md) | A fix that needed only a work-item comment is reviewed on the same head | Accepted | 2027-01-02 |

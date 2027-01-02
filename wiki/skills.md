@@ -144,7 +144,7 @@ nothing itself; it never pushes or merges. Arguments: a PR number, or `--dry-run
    ([D0100](../docs/decisions/0100-a-decision-comment-reopens-a-reviewed-head.md)).
    A consuming workflow can also review an unchanged head after a fix run that only had to
    write a work-item comment
-   ([D0120](../docs/decisions/0120-a-comment-only-fix-is-reviewed-on-the-same-head.md)).
+   ([D0123](../docs/decisions/0123-a-comment-only-fix-is-reviewed-on-the-same-head.md)).
 4. **Finders by tier.** Light (glue class, no domain path): `design-critic`. Full
    (domain class, a domain path, or label `review:full`): `defect-finder` and
    `design-critic`. Either tier adds `security-critic` when `pr-facts` lists

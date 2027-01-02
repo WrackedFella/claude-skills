@@ -140,3 +140,12 @@ assert_rc 1
 assert_err_contains "Verdict: reject"
 [[ $(cat "$POSTS") == $'POST REQUEST_CHANGES\nPOST REQUEST_CHANGES\nPOST REQUEST_CHANGES' ]] || _fail "log: $(cat "$POSTS")"
 grep -q "Unposted review of #9" "$dir/summary.md" || _fail "no summary"
+
+t "--check accepts a review and refuses anything else, with no forge call"
+chk=$(mktemp)
+echo '{"event":"COMMENT","body":"Verdict: approve","commit_id":"abc"}' >"$chk"
+run "$SCRIPTS/pr-post" --check "$chk"
+assert_rc 0
+echo '{"event":"COMMENT","body":"fine","commit_id":"abc"}' >"$chk"
+run "$SCRIPTS/pr-post" --check "$chk"
+assert_rc 1
