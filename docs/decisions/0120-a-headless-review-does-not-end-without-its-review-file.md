@@ -1,6 +1,6 @@
 # D0120 A headless review does not end without its review file
 
-- **Status:** Accepted, 2027-01-02.
+- **Status:** Accepted, 2027-01-02 (claude-skills #218).
 - **Decision:**
   - A `Stop` hook, `review-check`, blocks a headless `/devflow:pr-review ... --out <file>` run (never a `--dry-run`) until `<file>` is a review that `pr-post --check` accepts, or `pr-facts` reported `stop skip` or `stop wait`.
   - It blocks up to `DEVFLOW_STOP_BLOCKS` times (default 3) and then lets the stop through. The caller's verdict check is unchanged: no review still fails the run.
