@@ -24,7 +24,8 @@ hold design discussion, planning and implementation.
 - **One thread per card.** A cloud thread has its own branch and its own copy of the
   repo, so it sees only what is committed. Hand-offs travel through issues and the
   board, not project files. Independent cards may run in parallel; cards that depend on
-  each other or share files run in sequence or on a feature integration branch.
+  each other or share files run in sequence or on a feature integration branch. Files on the
+  project's `Shared wiring files` list are the exception ([D0125](../docs/decisions/0125-planning-does-not-order-cards-on-shared-wiring-files.md)).
 - **Ordered cards queue.** Order is `blocked by` on the issues. With a `Queue label`, an
   approved card waits under it and the project's queue workflow starts it once every
   blocker closes. Cards merge into the base branch one by one.

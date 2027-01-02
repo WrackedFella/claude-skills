@@ -52,7 +52,9 @@ Drafts left by a thread without board access are filed later with `/devflow:publ
 - **Slicing by footprint.** Slice boundaries follow files and modules so slices of one
   feature have disjoint footprints. Disjoint cards run as parallel runs; cards that share
   a file run in sequence, the later one listing the earlier as a dependency. A file every
-  slice needs (registry, prelude, manifest) goes in the first slice or its own.
+  slice needs (registry, prelude, manifest) goes in the first slice or its own. A file on the
+  project's [`Shared wiring files`](project-contract.md) list does not count as shared, unless
+  two cards change the same function or declaration in it or one needs the other's change.
 - **Tech spec** per card:
 
   | Section | Content |
@@ -154,7 +156,7 @@ the BA and Tech Lead skills and applies their rules, escalating where they would
 
 - **Writes only issues.** No branches, files, ADRs or PRs; never touches the board.
 - **Decomposes the uncovered.** Slice boundaries follow files and modules, so cards have
-  disjoint footprints where the behavior allows; cards that must share a file are ordered by dependency. Existing sub-issues are treated as done or in flight
+  disjoint footprints where the behavior allows; cards that must share a file are ordered by dependency (listed shared wiring files excepted, as for the Tech Lead). Existing sub-issues are treated as done or in flight
   and are never edited; only uncovered exit criteria are cut. More than eight new cards
   means the feature is too big: it comments a proposed split and stops.
 - **Escalates instead of guessing.** Unanswered direction-setting questions, criteria
@@ -175,7 +177,7 @@ the BA and Tech Lead skills and applies their rules, escalating where they would
 
 - Gherkin acceptance criteria cover the exit criteria the card serves.
 - The tech spec has a test map; the gate class is `glue`, or `domain` with `Domain-test review` `agent` or `not required`.
-- The file footprint is listed and does not collide with an unmerged card unless they are ordered.
+- The file footprint is listed and does not collide with an unmerged card unless they are ordered (listed shared wiring files excepted).
 - No open question or unpublished dependency remains, and no unmerged one unless the label is the project's `Queue label`.
 - The card is not human-driven (`Agent-eligible=No`).
 
