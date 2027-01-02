@@ -140,3 +140,5 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0118](0118-no-pre-pr-review-finding-is-left-open.md) | No pre-PR review finding is left open, and fixes are re-checked | Accepted | 2026-12-29 |
 | [D0119](0119-spec-check-before-the-build.md) | A script checks each card for callers and ADR rules before the build | Accepted | 2026-12-29 |
 | [D0120](0120-a-headless-review-does-not-end-without-its-review-file.md) | A headless PR review does not end without its review file | Accepted | 2027-01-02 |
+| [D0121](0121-a-workflow-starts-the-all-os-ci-run-a-build-asks-for.md) | A workflow starts the all-OS CI run that an unattended build asks for | Proposed | 2027-01-02 |
+| [D0122](0122-an-agent-merge-waits-for-every-ci-run-on-the-head.md) | An agent merge waits for every CI run on the head | Proposed | 2027-01-02 |
