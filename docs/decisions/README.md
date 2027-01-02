@@ -129,7 +129,7 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0107](0107-each-role-uses-the-latest-model-of-its-family.md) | Each role uses the latest released model of its family | Accepted | 2026-12-25 |
 | [D0108](0108-new-functions-over-100-lines-fail-the-gate.md) | New functions over 100 lines fail the gate; complexity scores do not gate | Accepted | 2026-12-27 |
 | [D0109](0109-refactoring-candidates-are-listed-weekly.md) | Refactoring candidates are listed weekly and file nothing | Accepted | 2026-12-27 |
-| [D0110](0110-a-thread-merges-the-text-the-user-approved.md) | A thread merges text the user approved in it | Accepted | 2026-12-27 |
+| [D0110](0110-a-thread-merges-the-text-the-user-approved.md) | A thread merges text the user approved in it | Accepted (amended by D0126) | 2026-12-27 |
 | [D0111](0111-merging-into-dev-needs-a-review-verdict-on-the-head.md) | Merging into `dev` needs a review verdict on the current head, and the review starts when CI completes | Accepted | 2026-12-19 |
 | [D0112](0112-the-workflow-finishes-what-a-long-run-could-not.md) | The workflow finishes what a run over the token's hour could not | Accepted | 2026-12-27 |
 | [D0113](0113-auto-merge-covers-every-eligible-agent-pr.md) | Auto-merge covers every eligible agent PR, domain included | Accepted | 2026-12-19 |
@@ -145,3 +145,4 @@ Status is `Proposed` until the change is in effect. The PR that implements a dec
 | [D0123](0123-a-comment-only-fix-is-reviewed-on-the-same-head.md) | A fix that needed only a work-item comment is reviewed on the same head | Accepted | 2027-01-02 |
 | [D0124](0124-shared-wiring-files-do-not-hold-a-queued-card.md) | Shared wiring files do not hold a queued card | Accepted | 2027-01-02 |
 | [D0125](0125-planning-does-not-order-cards-on-shared-wiring-files.md) | Planning does not order cards that share only wiring files | Accepted | 2027-01-02 |
+| [D0126](0126-approved-wording-merges-wherever-it-was-approved.md) | Approved wording merges wherever and whenever it was approved | Accepted | 2027-01-02 |
