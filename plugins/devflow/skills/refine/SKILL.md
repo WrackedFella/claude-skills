@@ -52,7 +52,8 @@ stop.
 Cut the uncovered exit criteria into the fewest vertical slices that each ship an
 observable behavior and fit one reviewable PR. Place the boundaries so slices have
 disjoint file footprints where the behavior allows (see the Tech Lead's scope check);
-slices that must share a file are ordered by dependency. More than eight new cards means the
+slices that must share a file are ordered by dependency (a `Shared wiring files` entry
+counts only as that check says). More than eight new cards means the
 feature is too big: comment with a proposed split and stop. Write each card's
 acceptance criteria, then its tech spec with design, footprint, out of scope, test map,
 one-way doors and gate class, following the planning standards' card template. When the

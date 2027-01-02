@@ -45,6 +45,11 @@ Business Analyst can't:
   at hand-off). A shared file that every slice needs (a registry, a prelude, a manifest;
   in a service, a DI registration, a database context or migration, central package
   versions) goes in the first slice or its own.
+- A file on the project's `Shared wiring files` list does not count as shared: slices
+  whose footprints meet only in listed files are disjoint and get no dependency for it.
+  They still get one when they change the same function or declaration in a listed file,
+  or one needs the other's change. Only an exact path of an existing file is listed, and
+  an unset list changes nothing.
 
 The user decides scope; you make each trade visible with its cost.
 
@@ -160,7 +165,7 @@ labels and templates):
 
 - Acceptance criteria are Gherkin scenarios that cover the exit criteria it serves.
 - The tech spec has a test map, and the gate class is `glue`, or `domain` with `Domain-test review` set to `agent` or `not required`.
-- The file footprint is listed, and no unmerged card shares a file with it unless they are ordered.
+- The file footprint is listed, and no unmerged card shares a file with it (**Scope challenge** says which files count) unless they are ordered.
 - No open question remains, and no dependency is unpublished, or unmerged unless the promotion label is the project's `Queue label`.
 - It is not marked human-driven (`Agent-eligible=No`, `eligible=no`).
 
